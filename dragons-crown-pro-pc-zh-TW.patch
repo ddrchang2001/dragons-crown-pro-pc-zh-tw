@@ -1,0 +1,2579 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index c8b0a4a..f64fcdb 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -91,8 +91,9 @@ target_include_directories(dcp_startup_phase PUBLIC src)
+ target_link_libraries(dcp_startup_phase PUBLIC Threads::Threads)
+ target_compile_options(dcp_startup_phase PRIVATE -Wall -Wextra -Werror)
+ 
+-# The port's own text in Portuguese (Brazil), shared by the launcher and the in-game menus.
+-add_library(dcp_ui_text STATIC launcher/localization/ui_text.cpp launcher/localization/pt_br_ui_text.cpp)
++# The port's own text in Portuguese (Brazil) and Traditional Chinese, shared by the launcher and the in-game menus.
++add_library(dcp_ui_text STATIC launcher/localization/ui_text.cpp launcher/localization/pt_br_ui_text.cpp
++                              launcher/localization/zh_tw_ui_text.cpp)
+ target_include_directories(dcp_ui_text PUBLIC launcher src)
+ set_target_properties(dcp_ui_text PROPERTIES CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+ 
+diff --git a/README.md b/README.md
+index 098deb4..4181dd1 100644
+--- a/README.md
++++ b/README.md
+@@ -315,7 +315,7 @@ The launcher opens before the game. Your choices are saved to `user\dcp.ini`. To
+ - **Texture filtering**: Game, 2x, 4x, 8x or 16x
+ 
+ ### Gameplay
+-- **Menu & Subtitles**: the language of the game's menus and subtitles: English (default), French, German, Italian, Korean or Spanish. The Japanese builds (CUSA07001) show Japanese, and the Asia/Hong Kong build (CUSA10209) offers Traditional Chinese (default) and Korean instead. The European build (CUSA10487) offers English (default), French, German, Italian, Korean and Spanish. On the USA and European builds Korean is the game's official Korean translation, provided by the port like Portuguese (Brazil) and served over the English slot; on Asia/Hong Kong it is the game's own Korean. Every build also offers Portuguese (Brazil), the port's translation, which additionally translates the launcher, the F1 options, the F10 overlay and the online screens, and Russian, a fan translation that covers the game's own text only. On the Japanese and Asia/Hong Kong builds English is always listed and is provided by the PC port itself, with no other game or setup needed. The saved `english` choice plays native English on the USA and European builds and the port's English on the others. Menu & Subtitles never changes the spoken voices: Voice Language does.
++- **Menu & Subtitles**: the language of the game's menus and subtitles: English (default), French, German, Italian, Korean or Spanish. The Japanese builds (CUSA07001) show Japanese, and the Asia/Hong Kong build (CUSA10209) offers Traditional Chinese (default) and Korean instead. The European build (CUSA10487) offers English (default), French, German, Italian, Korean and Spanish. On the USA and European builds Korean is the game's official Korean translation, provided by the port like Portuguese (Brazil) and served over the English slot; on Asia/Hong Kong it is the game's own Korean. Every build also offers Portuguese (Brazil), the port's translation, which additionally translates the launcher, the F1 options, the F10 overlay and the online screens, and Russian, a fan translation that covers the game's own text only. On the Asia/Hong Kong build, choosing Traditional Chinese likewise shows the launcher, the F1 options, the F10 overlay and the online screens in Traditional Chinese. On the Japanese and Asia/Hong Kong builds English is always listed and is provided by the PC port itself, with no other game or setup needed. The saved `english` choice plays native English on the USA and European builds and the port's English on the others. Menu & Subtitles never changes the spoken voices: Voice Language does.
+ - **Voice Language**: Game Default (default), English or Japanese. The language of every spoken voice: your own characters, other players, resurrected characters and AI party members, town and event NPCs, enemies, camp voices and the narrator. Each character keeps its own voice and the narrator you picked in the game stays the same narrator; only the language changes. It does not change Menu & Subtitles. Game Default leaves the game's own choice: English on the USA and European builds; the Japanese and Asia/Hong Kong builds derive it from the game's language setting. Both languages are already in every build's installed `DRACRO.CPK`; nothing in the game files or your saves is changed, and a language whose voice files are missing from your installation is not offered. Applies at the next game start. Replaces the former Japanese NPC Voices option; a saved `dcp_japanese_npc_voices = 1` starts as Japanese
+ - **Skip Intro** (Off by default): skips the startup logos (ATLUS, Basiscape, CRIWARE) and the opening movie, then starts at the title screen. A first start without save data still shows the game's own save data prompt first. Applies at the next game start
+ - **Frame rate**: 30, 60 (Original, default), 90, 120, 144, 165, 240 or Unlimited frames per second reaching the window. Game speed stays at 60. At 120 FPS and above, supported setups draw extra frames with interpolated characters, scenery and camera motion. The 90 FPS setting and setups without native support repeat frames
+diff --git a/android/native/CMakeLists.txt b/android/native/CMakeLists.txt
+index 5b92125..9a8e624 100644
+--- a/android/native/CMakeLists.txt
++++ b/android/native/CMakeLists.txt
+@@ -69,6 +69,7 @@ add_library(dcp_android SHARED
+     ${root}/launcher/game_profile.cpp
+     ${root}/launcher/localization/ui_text.cpp
+     ${root}/launcher/localization/pt_br_ui_text.cpp
++    ${root}/launcher/localization/zh_tw_ui_text.cpp
+     # The desktop installer and what it links: package reading, preparation, boot image, readiness check.
+     ${root}/launcher/atlas_signatures.cpp
+     ${root}/launcher/boot_image.cpp
+diff --git a/docs/LAUNCHER.md b/docs/LAUNCHER.md
+index 8d0402a..30d7e97 100644
+--- a/docs/LAUNCHER.md
++++ b/docs/LAUNCHER.md
+@@ -713,16 +713,23 @@ nothing). The frame rate is on the Gameplay page. There is no Performance page.
+   It covers the game text, the launcher, the F1 options, the F10 overlay and the online screens. Text the port has no
+   translation of stays in the slot's language: trophy text and the credits are the build's own.
+ 
+-  The launcher itself is shown in English or Portuguese (Brazil) only (`launcher_language`, no Options row). Choosing
+-  English or Portuguese (Brazil) in Menu & Subtitles sets it; any other game language changes the game and leaves the
+-  launcher as it was, English when nothing was chosen before. Voice Language never changes it.
++  The launcher itself is shown in English, Portuguese (Brazil) or Traditional Chinese (`launcher_language`, no
++  Options row). Choosing one of those three in Menu & Subtitles sets it; any other game language changes the game
++  and leaves the launcher as it was, English when nothing was chosen before. Voice Language never changes it.
++  Traditional Chinese is the Asia/Hong Kong build's own game language, and choosing it there also shows the
++  launcher, the F1 options, the F10 overlay and the online screens in Traditional Chinese
++  (`launcher/localization/zh_tw_ui_text.cpp`); a Traditional Chinese system font (Microsoft JhengHei on Windows,
++  Noto Sans CJK on Linux and Android) is merged into the launcher and overlay fonts, which have no CJK of their
++  own. On the other builds, which do not offer Traditional Chinese in the game, a remembered Traditional Chinese
++  launcher stays in Traditional Chinese until English or Portuguese (Brazil) is chosen.
+ 
+   The Editor shows the game's own words in the launcher language: equipment names, name words, modifier texts and the
+-  appearance colours are the records of `ItemList`, `CustomItem` and `SystemMsg`, in English or translated into
+-  Portuguese (Brazil), laid over the slot's sheets by the same hash checks the game's overlay uses
+-  (`TranslatedSheetRecords`, `launcher/game_translation.h`), so a name reads as it does in the game. The launcher font has no
+-  Chinese, Japanese or Korean, so a record those checks leave in the slot's own script shows the project's Portuguese or
+-  English text for it instead; only records whose English text is itself untranslated stay as they are. Searching an item also
++  appearance colours are the records of `ItemList`, `CustomItem` and `SystemMsg`, in English, translated into
++  Portuguese (Brazil), or the Asia/Hong Kong build's own Traditional Chinese records, laid over the slot's sheets
++  by the same hash checks the game's overlay uses (`TranslatedSheetRecords`, `launcher/game_translation.h`), so a
++  name reads as it does in the game. A record those checks leave in the slot's own script shows the project's
++  Portuguese or English text for it instead, so an English or Portuguese listing never mixes in the slot's
++  language; only records whose English text is itself untranslated stay as they are. Searching an item also
+   matches its English name, and sorting and searching ignore accents. Only presentation changes: item definitions,
+   modifier ids, colour indices and the save bytes are the same in every language.
+ 
+diff --git a/gpu/shim/dcp_overlay.cpp b/gpu/shim/dcp_overlay.cpp
+index 7e1fd20..f71d8dc 100644
+--- a/gpu/shim/dcp_overlay.cpp
++++ b/gpu/shim/dcp_overlay.cpp
+@@ -12,6 +12,7 @@
+ #include <cstdlib>
+ #include <cstring>
+ #include <mutex>
++#include <string>
+ #include <vector>
+ 
+ #include <SDL3/SDL.h>
+@@ -821,6 +822,18 @@ void CreateImGuiContext() {
+     font_config.FontDataOwnedByAtlas = false;
+     io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(dcp_font_ttf),
+                                    int(dcp_font_ttf_end - dcp_font_ttf), 18.0f, &font_config);
++    // DejaVu Sans has no CJK: merge a Traditional Chinese system font so the F1/F10 menus and the online screens
++    // draw in Traditional Chinese when it is the launcher language. The dynamic font atlas loads the merged
++    // glyphs on demand, so no glyph ranges are specified.
++    ImFontConfig chinese_config;
++    chinese_config.MergeMode = true;
++    chinese_config.PixelSnapH = true;
++    for (const std::string& path : dcp::localization::TraditionalChineseFontPaths(false)) {
++        if (FILE* file = std::fopen(path.c_str(), "rb")) {
++            std::fclose(file);
++            if (io.Fonts->AddFontFromFileTTF(path.c_str(), 18.0f, &chinese_config)) break;
++        }
++    }
+ }
+ 
+ void Init(const Vulkan::Instance& instance, vk::Format format, u32 image_count) {
+diff --git a/launcher/editor_page.cpp b/launcher/editor_page.cpp
+index d87a666..6fe9065 100644
+--- a/launcher/editor_page.cpp
++++ b/launcher/editor_page.cpp
+@@ -1420,9 +1420,11 @@ void EditorPage::DrawCustom(trg::Ui& ui, const CharacterView& character, CustomL
+         const int current = look.WizardHoodStyle() == HoodStyle::kUp ? 1 : 0;
+         ui.Row(Tr("Hood Style"));
+         const bool portuguese = localization::PortugueseBrazilSelected();
++        const bool chinese = localization::TraditionalChineseSelected();
+         const bool available = art_->WizardHoodPreviewAvailable(character.color);
+         ImGui::BeginDisabled(!available);
+-        const int chosen = ui.Segmented("##hood_style", {Tr("Original"), portuguese ? "Levantado" : "Up"}, current);
++        const int chosen =
++            ui.Segmented("##hood_style", {Tr("Original"), portuguese ? "Levantado" : chinese ? "掀起" : "Up"}, current);
+         ImGui::EndDisabled();
+         if (!available) ui.Help(Tr("Hood Style is unavailable for this Wizard model."));
+         if (chosen >= 0 && chosen != current) {
+diff --git a/launcher/game_profile.cpp b/launcher/game_profile.cpp
+index d0c9135..f16bd87 100644
+--- a/launcher/game_profile.cpp
++++ b/launcher/game_profile.cpp
+@@ -102,7 +102,7 @@ constexpr TextLanguage kWesternLanguages[] = {
+     {"english", "English", 1, "US"}, {"french", "French", 2, "FR"}, {"german", "German", 4, "DE"},
+     {"italian", "Italian", 5, "IT"}, {"spanish", "Spanish", 3, "ES"},
+ };
+-constexpr TextLanguage kAsiaLanguages[] = {{"traditional_chinese", "Traditional Chinese", 10, "CT"},
++constexpr TextLanguage kAsiaLanguages[] = {{kTraditionalChineseKey, "Traditional Chinese", 10, "CT"},
+                                            {"korean", "Korean", 9, "KR"}};
+ // The Japanese executables never read the system language: their only text is DRACRO.CPK's unsuffixed sheets.
+ constexpr TextLanguage kJapaneseLanguages[] = {{"japanese", "Japanese", 0, {}}};
+@@ -437,7 +437,10 @@ const TextLanguage& ResolveTextLanguage(const GameBuild* build, std::string_view
+ }
+ 
+ const TextLanguage& LauncherDisplayLanguage(const GameBuild* build, std::string_view key) {
+-    return ResolveTextLanguage(build, key == kPortugueseBrazilKey ? kPortugueseBrazilKey : kEnglishKey);
++    if (key == kPortugueseBrazilKey || key == kTraditionalChineseKey) {
++        return ResolveTextLanguage(build, key);
++    }
++    return ResolveTextLanguage(build, kEnglishKey);
+ }
+ 
+ std::string SupportedBuildsText() {
+diff --git a/launcher/game_profile.h b/launcher/game_profile.h
+index 80f1d07..8a64667 100644
+--- a/launcher/game_profile.h
++++ b/launcher/game_profile.h
+@@ -31,6 +31,7 @@ inline constexpr std::string_view kPortPortugueseBrazil = "pt-BR";
+ inline constexpr std::string_view kRussianKey = "russian";
+ inline constexpr std::string_view kPortRussian = "ru";
+ inline constexpr std::string_view kKoreanKey = "korean";
++inline constexpr std::string_view kTraditionalChineseKey = "traditional_chinese";
+ inline constexpr std::string_view kPortKorean = "ko";
+ 
+ // A system language the game can be told for its menus and subtitles; a build lists the ones its executable maps.
+@@ -179,7 +180,8 @@ inline bool TrueUltrawideAvailable(const GameBuild* build) {
+ const TextLanguage& ResolveTextLanguage(std::span<const TextLanguage> languages, std::string_view key);
+ // The build's language for a saved key; the build's default when the key is not one of its languages.
+ const TextLanguage& ResolveTextLanguage(const GameBuild* build, std::string_view key);
+-// The build's entry for the launcher language `key` (kEnglishKey or kPortugueseBrazilKey); English for any other key.
++// The build's entry for the launcher language `key` (kEnglishKey, kPortugueseBrazilKey or kTraditionalChineseKey);
++// English for any other key, and for Traditional Chinese on a build that does not offer it.
+ const TextLanguage& LauncherDisplayLanguage(const GameBuild* build, std::string_view key);
+ 
+ std::string SupportedBuildsText();
+diff --git a/launcher/game_translation.cpp b/launcher/game_translation.cpp
+index 2d4ca90..bbe5ea2 100644
+--- a/launcher/game_translation.cpp
++++ b/launcher/game_translation.cpp
+@@ -494,7 +494,8 @@ std::optional<net::Json> SheetEntries(std::span<const TranslationFile> files, st
+     return json;
+ }
+ 
+-// The launcher font has no CJK: a record still in the slot's own script shows the project's text for that index.
++// A record still in the slot's own script shows the project's text for that index, so the Editor never mixes the
++// slot's language into a Portuguese or English listing.
+ void ReplaceCjkRecords(const net::Json& sheet, std::string_view key, std::vector<std::string>& records, std::vector<bool>& done) {
+     for (const net::Json& item : sheet["entries"].items()) {
+         for (const size_t index : Indices(item["index"])) {
+diff --git a/launcher/incident_report.cpp b/launcher/incident_report.cpp
+index 76fa6c0..d2753ec 100644
+--- a/launcher/incident_report.cpp
++++ b/launcher/incident_report.cpp
+@@ -337,7 +337,10 @@ std::string LogDateText(std::time_t written, bool portuguese) {
+     localtime_r(&written, &local);
+ #endif
+     char text[40];
+-    if (portuguese) {
++    if (!portuguese && localization::TraditionalChineseSelected()) {
++        std::snprintf(text, sizeof(text), "%04d/%02d/%02d %02d:%02d", local.tm_year + 1900, local.tm_mon + 1,
++                      local.tm_mday, local.tm_hour, local.tm_min);
++    } else if (portuguese) {
+         std::snprintf(text, sizeof(text), "%02d/%02d/%04d %02d:%02d", local.tm_mday, local.tm_mon + 1, local.tm_year + 1900,
+                       local.tm_hour, local.tm_min);
+     } else {
+diff --git a/launcher/launcher.cpp b/launcher/launcher.cpp
+index de958b6..60635ea 100644
+--- a/launcher/launcher.cpp
++++ b/launcher/launcher.cpp
+@@ -359,23 +359,66 @@ __attribute__((format(printf, 1, 2))) void Log(const char* format, ...) {
+     std::printf("\n");
+ }
+ 
++// Merges a Traditional Chinese system font into the font just added to the atlas: Segoe UI, DejaVu Sans and Roboto
++// have no CJK, so without this the Traditional Chinese launcher text would draw as missing glyphs. The
++// dynamic font atlas loads the merged glyphs on demand, so no glyph ranges are specified.
++void MergeTraditionalChineseFont(float size, bool bold) {
++    ImFontConfig config;
++    config.MergeMode = true;
++    config.PixelSnapH = true;
++    for (const std::string& path : localization::TraditionalChineseFontPaths(bold)) {
++        std::error_code ec;
++        if (std::filesystem::exists(path, ec) && ImGui::GetIO().Fonts->AddFontFromFileTTF(path.c_str(), size, &config)) {
++            return;
++        }
++    }
++}
++
+ trg::Fonts LauncherFonts(float size) {
+-#ifdef __ANDROID__
+-    // TRG looks for the desktop systems' fonts; Android's own family is Roboto.
++    // TRG's LoadSystemFonts, with a Traditional Chinese font merged into each weight (MergeMode merges into the
++    // font added last, so the merge has to follow each addition).
+     trg::Fonts fonts;
+     fonts.size = size;
+     ImFontAtlas* atlas = ImGui::GetIO().Fonts;
+-    const auto add = [&](const char* path) {
+-        std::error_code ec;
+-        return std::filesystem::exists(path, ec) ? atlas->AddFontFromFileTTF(path, size) : nullptr;
++    const auto add = [&](const std::vector<std::string>& paths, bool bold) {
++        for (const std::string& path : paths) {
++            std::error_code ec;
++            if (std::filesystem::exists(path, ec)) {
++                if (ImFont* font = atlas->AddFontFromFileTTF(path.c_str(), size)) {
++                    MergeTraditionalChineseFont(size, bold);
++                    return font;
++                }
++            }
++        }
++        return static_cast<ImFont*>(nullptr);
+     };
+-    fonts.regular = add("/system/fonts/Roboto-Regular.ttf");
+-    fonts.bold = add("/system/fonts/Roboto-Bold.ttf");
+-    if (!fonts.regular) fonts.regular = atlas->AddFontDefault();
+-    return fonts;
++#if defined(_WIN32)
++    const char* windir = std::getenv("WINDIR");
++    const std::string dir = std::string(windir ? windir : "C:\\Windows") + "\\Fonts\\";
++    fonts.regular = add({dir + "segoeui.ttf"}, false);
++    fonts.semibold = add({dir + "seguisb.ttf"}, true);
++    fonts.bold = add({dir + "segoeuib.ttf"}, true);
++#elif defined(__ANDROID__)
++    // TRG looks for the desktop systems' fonts; Android's own family is Roboto.
++    fonts.regular = add({"/system/fonts/Roboto-Regular.ttf"}, false);
++    fonts.bold = add({"/system/fonts/Roboto-Bold.ttf"}, true);
+ #else
+-    return trg::LoadSystemFonts(size);
++    fonts.regular = add({"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
++                         "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf"},
++                        false);
++    fonts.bold = add({"/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
++                      "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
++                      "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf"},
++                     true);
+ #endif
++    if (!fonts.regular) {
++        fonts.regular = atlas->AddFontDefault();
++        MergeTraditionalChineseFont(size, false);
++    }
++    if (!fonts.bold) fonts.bold = fonts.regular;
++    if (!fonts.semibold) fonts.semibold = fonts.bold;
++    ImGui::GetIO().FontDefault = fonts.regular;
++    return fonts;
+ }
+ 
+ bool LoadLauncherImage(const char* file, DcpPng::Image& image) {
+diff --git a/launcher/localization/ui_text.cpp b/launcher/localization/ui_text.cpp
+index d3188a9..dc9d65e 100644
+--- a/launcher/localization/ui_text.cpp
++++ b/launcher/localization/ui_text.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include <algorithm>
+ #include <atomic>
++#include <cstdlib>
+ #include <cstdint>
+ #include <unordered_map>
+ 
+@@ -11,10 +12,13 @@ namespace dcp {
+ namespace localization {
+ 
+ extern const char kPtBrUiTextTsv[];
++extern const char kZhTwUiTextTsv[];
+ 
+ namespace {
+ 
+-std::atomic<bool> g_portuguese_brazil{false};
++enum class ActiveLanguage { kEnglish, kPortugueseBrazil, kTraditionalChinese };
++
++std::atomic<ActiveLanguage> g_active_language{ActiveLanguage::kEnglish};
+ 
+ bool DecodeUi(std::string_view escaped, std::string& out) {
+     out.clear();
+@@ -40,9 +44,15 @@ bool DecodeUi(std::string_view escaped, std::string& out) {
+ 
+ } // namespace
+ 
+-void SetActiveLanguage(std::string_view key) { g_portuguese_brazil = key == kPortugueseBrazilKey; }
++void SetActiveLanguage(std::string_view key) {
++    g_active_language = key == kPortugueseBrazilKey    ? ActiveLanguage::kPortugueseBrazil
++                        : key == kTraditionalChineseKey ? ActiveLanguage::kTraditionalChinese
++                                                        : ActiveLanguage::kEnglish;
++}
++
++bool PortugueseBrazilSelected() { return g_active_language == ActiveLanguage::kPortugueseBrazil; }
+ 
+-bool PortugueseBrazilSelected() { return g_portuguese_brazil; }
++bool TraditionalChineseSelected() { return g_active_language == ActiveLanguage::kTraditionalChinese; }
+ 
+ UiTextTable ParseUiTextTable(std::string_view tsv) {
+     UiTextTable table;
+@@ -80,19 +90,56 @@ const UiTextTable& PortugueseBrazilUiText() {
+     return table;
+ }
+ 
++const UiTextTable& TraditionalChineseUiText() {
++    static const UiTextTable table = ParseUiTextTable(kZhTwUiTextTsv);
++    return table;
++}
++
++std::vector<std::string> TraditionalChineseFontPaths(bool bold) {
++#if defined(_WIN32)
++    const char* windir = std::getenv("WINDIR");
++    const std::string dir = std::string(windir ? windir : "C:\\Windows") + "\\Fonts\\";
++    // Microsoft JhengHei, then MingLiU and Microsoft YaHei as fallbacks.
++    if (bold) return {dir + "msjhbd.ttc", dir + "msjh.ttc", dir + "mingliub.ttc", dir + "msyhbd.ttc", dir + "msyh.ttc"};
++    return {dir + "msjh.ttc", dir + "mingliu.ttc", dir + "msyh.ttc"};
++#elif defined(__ANDROID__)
++    (void)bold;
++    return {"/system/fonts/NotoSansCJK-Regular.ttc", "/system/fonts/NotoSansTC-Regular.otf"};
++#else
++    if (bold) {
++        return {"/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
++                "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc",
++                "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
++                "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc"};
++    }
++    return {"/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
++            "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
++            "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
++            "/usr/share/fonts/truetype/arphic/uming.ttc"};
++#endif
++}
++
++
+ } // namespace localization
+ 
+ namespace {
+ 
+-const std::unordered_map<std::string_view, const std::string*>& PortugueseBrazilIndex() {
+-    static const auto index = [] {
+-        std::unordered_map<std::string_view, const std::string*> map;
+-        for (const localization::UiTextRow& row : localization::PortugueseBrazilUiText().rows) {
+-            map.emplace(row.english, &row.text);
+-        }
+-        return map;
+-    }();
+-    return index;
++using UiTextIndex = std::unordered_map<std::string_view, const std::string*>;
++
++UiTextIndex BuildIndex(const localization::UiTextTable& table) {
++    UiTextIndex map;
++    for (const localization::UiTextRow& row : table.rows) {
++        map.emplace(row.english, &row.text);
++    }
++    return map;
++}
++
++const UiTextIndex* ActiveIndex() {
++    static const UiTextIndex portuguese = BuildIndex(localization::PortugueseBrazilUiText());
++    static const UiTextIndex chinese = BuildIndex(localization::TraditionalChineseUiText());
++    if (localization::PortugueseBrazilSelected()) return &portuguese;
++    if (localization::TraditionalChineseSelected()) return &chinese;
++    return nullptr;
+ }
+ 
+ struct ValueRow {
+@@ -102,57 +149,62 @@ struct ValueRow {
+ 
+ constexpr std::string_view kValueMark = "%s";
+ 
+-const std::vector<ValueRow>& PortugueseBrazilValueRows() {
+-    static const auto rows = [] {
+-        std::vector<ValueRow> found;
+-        for (const localization::UiTextRow& row : localization::PortugueseBrazilUiText().rows) {
+-            const std::string_view english = row.english, text = row.text;
+-            const size_t at = english.find(kValueMark), text_at = text.find(kValueMark);
+-            if (at != std::string_view::npos && at == english.rfind(kValueMark) && text_at != std::string_view::npos &&
+-                text_at == text.rfind(kValueMark)) {
+-                found.push_back({english.substr(0, at), english.substr(at + kValueMark.size()), text.substr(0, text_at),
+-                                 text.substr(text_at + kValueMark.size())});
+-            }
++std::vector<ValueRow> BuildValueRows(const localization::UiTextTable& table) {
++    std::vector<ValueRow> found;
++    for (const localization::UiTextRow& row : table.rows) {
++        const std::string_view english = row.english, text = row.text;
++        const size_t at = english.find(kValueMark), text_at = text.find(kValueMark);
++        if (at != std::string_view::npos && at == english.rfind(kValueMark) && text_at != std::string_view::npos &&
++            text_at == text.rfind(kValueMark)) {
++            found.push_back({english.substr(0, at), english.substr(at + kValueMark.size()), text.substr(0, text_at),
++                             text.substr(text_at + kValueMark.size())});
+         }
+-        // "Cannot write the update file %s." before "Cannot write %s.".
+-        std::stable_sort(found.begin(), found.end(), [](const ValueRow& a, const ValueRow& b) {
+-            return a.before.size() + a.after.size() > b.before.size() + b.after.size();
+-        });
+-        return found;
+-    }();
+-    return rows;
++    }
++    // "Cannot write the update file %s." before "Cannot write %s.".
++    std::stable_sort(found.begin(), found.end(), [](const ValueRow& a, const ValueRow& b) {
++        return a.before.size() + a.after.size() > b.before.size() + b.after.size();
++    });
++    return found;
++}
++
++const std::vector<ValueRow>* ActiveValueRows() {
++    static const std::vector<ValueRow> portuguese = BuildValueRows(localization::PortugueseBrazilUiText());
++    static const std::vector<ValueRow> chinese = BuildValueRows(localization::TraditionalChineseUiText());
++    if (localization::PortugueseBrazilSelected()) return &portuguese;
++    if (localization::TraditionalChineseSelected()) return &chinese;
++    return nullptr;
+ }
+ 
+ } // namespace
+ 
+ const char* Tr(const char* english) {
+-    if (english == nullptr || !localization::PortugueseBrazilSelected()) {
++    const UiTextIndex* index = ActiveIndex();
++    if (english == nullptr || index == nullptr) {
+         return english;
+     }
+-    const auto& index = PortugueseBrazilIndex();
+-    const auto found = index.find(english);
+-    return found == index.end() ? english : found->second->c_str();
++    const auto found = index->find(english);
++    return found == index->end() ? english : found->second->c_str();
+ }
+ 
+ std::string Tr(const std::string& english) {
+-    if (!localization::PortugueseBrazilSelected()) {
++    const UiTextIndex* index = ActiveIndex();
++    if (index == nullptr) {
+         return english;
+     }
+-    const auto& index = PortugueseBrazilIndex();
+-    const auto found = index.find(english);
+-    return found == index.end() ? english : *found->second;
++    const auto found = index->find(english);
++    return found == index->end() ? english : *found->second;
+ }
+ 
+ std::string TrValue(const std::string& english) {
+-    if (!localization::PortugueseBrazilSelected()) {
++    const UiTextIndex* index = ActiveIndex();
++    if (index == nullptr) {
+         return english;
+     }
+-    const auto& index = PortugueseBrazilIndex();
+-    if (const auto found = index.find(english); found != index.end()) {
++    if (const auto found = index->find(english); found != index->end()) {
+         return *found->second;
+     }
+     const std::string_view text = english;
+-    for (const ValueRow& row : PortugueseBrazilValueRows()) {
++    for (const ValueRow& row : *ActiveValueRows()) {
+         if (text.size() > row.before.size() + row.after.size() && text.starts_with(row.before) && text.ends_with(row.after)) {
+             const std::string_view value = text.substr(row.before.size(), text.size() - row.before.size() - row.after.size());
+             return std::string(row.text_before).append(value).append(row.text_after);
+diff --git a/launcher/localization/ui_text.h b/launcher/localization/ui_text.h
+index e5c33af..99818dc 100644
+--- a/launcher/localization/ui_text.h
++++ b/launcher/localization/ui_text.h
+@@ -1,4 +1,5 @@
+-// The launcher's own text in Portuguese (Brazil), keyed by the English string the launcher draws.
++// The launcher's own text in Portuguese (Brazil) and Traditional Chinese, keyed by the English string the launcher
++// draws.
+ #pragma once
+ 
+ #include <string>
+@@ -19,6 +20,7 @@ namespace localization {
+ // The language the launcher's own text is shown in, set from text_language at start and as the choice changes.
+ void SetActiveLanguage(std::string_view key);
+ bool PortugueseBrazilSelected();
++bool TraditionalChineseSelected();
+ 
+ struct UiTextRow {
+     std::string english;
+@@ -34,6 +36,11 @@ struct UiTextTable {
+ UiTextTable ParseUiTextTable(std::string_view tsv);
+ 
+ const UiTextTable& PortugueseBrazilUiText();
++const UiTextTable& TraditionalChineseUiText();
++
++// The system fonts that carry Traditional Chinese, best first, for merging into an ImGui font whose own font has no
++// CJK (the launcher's and the in-game overlay's). Empty when the platform has no known path.
++std::vector<std::string> TraditionalChineseFontPaths(bool bold);
+ 
+ } // namespace localization
+ } // namespace dcp
+diff --git a/launcher/localization/zh_tw_ui_text.cpp b/launcher/localization/zh_tw_ui_text.cpp
+new file mode 100644
+index 0000000..81e8dba
+--- /dev/null
++++ b/launcher/localization/zh_tw_ui_text.cpp
+@@ -0,0 +1,1799 @@
++namespace dcp::localization {
++
++extern const char kZhTwUiTextTsv[];
++
++const char kZhTwUiTextTsv[] = R"ZHTW(Online version mismatch	線上版本不一致
++You	你
++Friend	好友
++Host	房主
++This player is using an incompatible version of Dragon's Crown Pro PC.	此玩家使用的 Dragon's Crown Pro PC 版本不相容。
++more friends are listed in the launcher.	更多好友列在啟動器中。
++Press %s to run it.	按 %s 執行。
++Press %s to copy it.	按 %s 複製。
++%s or Enter	%s 或 Enter
++OPTIONS	選項
++CHEATS	作弊
++F10 Close	F10 關閉
++Not saved to the launcher	未儲存到啟動器
++Unavailable	無法使用
++30 FPS	30 FPS
++90 FPS	90 FPS
++120 FPS	120 FPS
++144 FPS	144 FPS
++165 FPS	165 FPS
++240 FPS	240 FPS
++Options menu	選項選單
++Ping (Online Play)	Ping（線上遊玩）
++Applies after a restart.	重新啟動後生效。
++(restart)	（重新啟動）
++Some changes apply after a restart.	部分變更會在重新啟動後生效。
++D-pad / Arrows  Select	十字鍵 / 方向鍵  選擇
++D-pad  Select	十字鍵  選擇
++Change	變更
++Page	頁面
++Add	新增
++Add 100 Skill Points	新增 100 技能點數
++Add 1,000 Gold	新增 1,000 金幣
++Level Up (+1 Level)	升級（+1 等級）
++Fill Health	補滿生命值
++Fill Ally Health	補滿同伴生命值
++Set Low Health	設定為低生命值
++Set Ally Low Health	設定同伴為低生命值
++Runs once each time it is pressed. Nothing is saved.	每次按下時執行一次。不會儲存任何內容。
++Cheats are not available for this game build.	此遊戲版本無法使用作弊功能。
++Session only: nothing here is saved to the launcher.	僅限本次工作階段：這裡的內容不會儲存到啟動器。
++Keyboard: type, Backspace to erase, Enter = OK, Esc = cancel	鍵盤：輸入文字，Backspace 刪除，Enter = 確定，Esc = 取消
++Controller: %s = OK, %s = cancel	控制器：%s = 確定，%s = 取消
++Up/Down or D-pad: choose   Enter or %s: OK   Esc or %s: cancel	上/下或十字鍵：選擇   Enter 或 %s：確定   Esc 或 %s：取消
++D-pad: choose   %s: OK   %s: cancel	十字鍵：選擇   %s：確定   %s：取消
++Loading shader cache...	正在載入著色器快取...
++Loading shader cache	載入著色器快取
++Preparing graphics...	正在準備圖形...
++The first start after an update takes longer.	更新後第一次啟動需要較長時間。
++What other players see. It is changed in the launcher.	其他玩家看到的內容。在啟動器中變更。
++Online play is not active in this session; the log says why.	本次工作階段未啟用線上遊玩；原因請見記錄檔。
++The game has not connected to the online service yet.	遊戲尚未連線到線上服務。
++Connecting to the online service...	正在連線到線上服務...
++The friend list appears once the game has loaded it.	遊戲載入好友清單後會在此顯示。
++No friends yet.	尚無好友。
++Play	遊玩
++Display	顯示
++Graphics	圖形
++Gameplay	遊戲玩法
++Cheats	作弊
++Controls	控制
++Online	線上
++Trophies	獎盃
++About	關於
++Check the game files and start playing.	檢查遊戲檔案並開始遊玩。
++Window, monitor, scaling and presentation.	視窗、螢幕、縮放與呈現方式。
++Resolution, anti-aliasing and texture filtering.	解析度、反鋸齒與材質過濾。
++Frame rate readouts.	幀率顯示。
++Optional gameplay modifiers	可選的遊戲玩法調整項目
++Controller and keyboard.	控制器與鍵盤。
++Play with others over the Internet: friends and the connection test.	透過網際網路與他人一起遊玩：好友與連線測試。
++Your trophies on this PC.	你在這台 PC 上的獎盃。
++This port, and where your files and settings live.	關於此移植版，以及你的檔案與設定所在位置。
++Enter  Play     Alt+F4  Quit     Ctrl+S  Save	Enter  遊玩     Alt+F4  結束     Ctrl+S  儲存
++Save keeps the launcher settings. Play saves them and starts the game.	「儲存」會保留啟動器設定。「遊玩」會儲存設定並啟動遊戲。
++PC PORT   ·\s\s\s	PC 移植版   ·\s\s\s
++ANDROID PORT   ·\s\s\s	ANDROID 移植版   ·\s\s\s
++BY SAULOB	由 SAULOB 製作
++Sponsor on GitHub	在 GitHub 上贊助
++Quit	結束
++Save	儲存
++PLAY	遊玩
++Back	返回
++Cancel	取消
++OK	確定
++Confirm	確認
++Settings saved.	設定已儲存。
++Could not save the settings.	無法儲存設定。
++Settings saved. Starting game...	設定已儲存。正在啟動遊戲...
++Ready to play	準備好遊玩
++Game files needed	需要遊戲檔案
++Different version of Dragon's Crown Pro	Dragon's Crown Pro 版本不同
++Could not read the game files	無法讀取遊戲檔案
++Install the game from your own .pkg file.	從你自己的 .pkg 檔案安裝遊戲。
++Install a supported build from your own .pkg file.	從你自己的 .pkg 檔案安裝支援的版本。
++Check that the game folder can be read, then install again.	確認遊戲資料夾可以讀取，然後重新安裝。
++Game files	遊戲檔案
++Select your own legally obtained Dragon's Crown Pro PKG, or an already extracted game folder (the one with eboot.bin, sce_module and sce_sys). Supported:\s	選擇你自己合法取得的 Dragon's Crown Pro PKG，或已解壓縮的遊戲資料夾（內含 eboot.bin、sce_module 與 sce_sys 的那個）。支援：\s
++. The USA 1.01, Japanese 1.02 and 1.03 and Asia/Hong Kong 1.02 updates are installed over their respective 1.00 base packages. The game is prepared in the game folder next to the program (about 6 GB). The game itself is not included. Reinstalling keeps your saves and settings.	。美版 1.01、日版 1.02 與 1.03、亞洲／香港版 1.02 更新，都是安裝在各自的 1.00 基礎包之上。遊戲會準備在程式旁的遊戲資料夾中（約 6 GB）。本程式不含遊戲本身。重新安裝會保留你的存檔與設定。
++The game files are not ready: see the Play page.	遊戲檔案尚未就緒：請見「遊玩」頁面。
++Wait for the installation to finish.	等待安裝完成。
++Wait for the game file changes to finish.	等待遊戲檔案變更完成。
++Wait for the current install to finish.	等待目前的安裝完成。
++Run the Connection test on the Online page before playing online.	線上遊玩前，請先在「線上」頁面執行連線測試。
++Connection test required	需要連線測試
++Reinstall game...	重新安裝遊戲...
++Install game...	安裝遊戲...
++Install the game first	請先安裝遊戲
++Could not start the game.\s	無法啟動遊戲。\s
++Could not start the game.	無法啟動遊戲。
++The saved Controller prompts or Arachnophobia Safe Mode could not be applied to the game files.	已儲存的控制器按鍵提示或蜘蛛恐懼安全模式無法套用到遊戲檔案。
++Open the launcher to change them, or see the log.	開啟啟動器變更它們，或查看記錄檔。
++. Install the game files first.	。請先安裝遊戲檔案。
++Install failed:\s	安裝失敗：\s
++No graphics card found	找不到顯示卡
++Vulkan is not available on this system	此系統無法使用 Vulkan
++This system does not support Vulkan 1.1	此系統不支援 Vulkan 1.1
++Graphics card detection is off in software recovery mode	軟體復原模式中已關閉顯示卡偵測
++Graphics card detection was skipped (it did not finish last time)	已略過顯示卡偵測（上次未完成）
++Select your Dragon's Crown Pro package	選擇你的 Dragon's Crown Pro 遊戲包
++Select your Dragon's Crown Pro extracted game folder	選擇你的 Dragon's Crown Pro 已解壓縮遊戲資料夾
++From PKG...	從 PKG...
++From PKG file...	從 PKG 檔案...
++Select your Dragon's Crown Pro extracted update folder	選擇你的 Dragon's Crown Pro 已解壓縮更新資料夾
++Select your Dragon's Crown Pro update package	選擇你的 Dragon's Crown Pro 更新包
++Open the update folder with eboot.bin and sce_sys, then select it.	開啟內含 eboot.bin 與 sce_sys 的更新資料夾，然後選擇它。
++Install update	安裝更新
++Install game	安裝遊戲
++Reinstall game	重新安裝遊戲
++Choose the game's PS4 package (.pkg), or the folder it was extracted to.	選擇遊戲的 PS4 遊戲包（.pkg），或它解壓縮到的資料夾。
++Choose the update package (.pkg), or the folder it was extracted to.	選擇更新包（.pkg），或它解壓縮到的資料夾。
++Choose the save file or ZIP archive, or the folder that holds SAVE0.DAT.	選擇存檔檔案或 ZIP 壓縮檔，或存放 SAVE0.DAT 的資料夾。
++Install update...	安裝更新...
++Installed versions	已安裝的版本
++Active version	目前使用的版本
++Switch to this version	切換到此版本
++Remove this version	移除此版本
++Remove this version?	要移除此版本嗎？
++Cannot remove this version	無法移除此版本
++{version} is required by the following installed updates:	{version} 是以下已安裝更新所需要的：
++Remove these updates first.	請先移除這些更新。
++Are you sure you want to remove {version}?	確定要移除 {version} 嗎？
++Only this installed version will be removed.	只會移除這個已安裝的版本。
++Your saves and settings will be kept.	你的存檔與設定會保留。
++{version} will become the active version.	{version} 將成為目前使用的版本。
++The launcher will return to Install game.	啟動器將返回「安裝遊戲」。
++The remaining versions need to be reinstalled before you can play.	其餘版本需要重新安裝後才能遊玩。
++Wait for the current game files operation to finish.	等待目前的遊戲檔案操作完成。
++Finish the current operation before choosing an installation source.	在選擇安裝來源前，請先完成目前的操作。
++Unset DCP_GAME_BUILD before removing a version.	移除版本前請先取消設定 DCP_GAME_BUILD。
++Close the game before removing a version	移除版本前請先關閉遊戲
++Removing installed version...	正在移除已安裝的版本...
++Could not remove the installed version	無法移除已安裝的版本
++Close programs using the game files and try again.	請關閉正在使用遊戲檔案的程式，然後再試一次。
++Version removed:\s	已移除版本：\s
++Base game.	基礎遊戲。
++Update laid over the base game. It can be removed.	疊加在基礎遊戲上的更新。可以移除。
++Complete package: the base game and the update in one. There is no separate update to remove.	完整包：基礎遊戲與更新合而為一。沒有可單獨移除的更新。
++Not ready: install it again.	尚未就緒：請重新安裝。
++Required by an installed update.	已安裝的更新需要它。
++A newer update is installed	已安裝較新的更新
++This update is older than the installed one. Remove the installed update first to go back.	此更新比已安裝的舊。若要退回，請先移除已安裝的更新。
++This game already contains this update	此遊戲已包含此更新
++It was installed from a complete package that includes the update, so there is nothing to apply. Nothing was changed.	它是從包含此更新的完整包安裝的，因此沒有可套用的內容。未做任何變更。
++The installed complete package is not ready	已安裝的完整包尚未就緒
++This version's folder holds a complete package that does not pass the check. Nothing was changed. Use Replace with update on the Play page to lay this update over the base game instead.	此版本的資料夾中有一份未通過檢查的完整包。未做任何變更。請改用「遊玩」頁面的「以更新取代」，將此更新疊加到基礎遊戲上。
++This is the base game package	這是基礎遊戲包
++Install update needs an update package. Use Install game for the base game.	「安裝更新」需要更新包。基礎遊戲請使用「安裝遊戲」。
++This is an update package	這是更新包
++Install game needs the base game. Use Install update for an update package.	「安裝遊戲」需要基礎遊戲。更新包請使用「安裝更新」。
++Update for another game version	其他遊戲版本的更新
++Install the matching game version before applying this update.	套用此更新前，請先安裝相符的遊戲版本。
++Another installation is running	另一個安裝正在進行
++Another window or setup is changing the game files. Wait for it to finish, then try again.	另一個視窗或安裝程序正在變更遊戲檔案。請等它完成後再試一次。
++Close the game before changing the installed game versions.	變更已安裝的遊戲版本前，請先關閉遊戲。
++Close the game before switching the game version	切換遊戲版本前請先關閉遊戲
++Checking the installed version...	正在檢查已安裝的版本...
++Base game	基礎遊戲
++To play the base game again, install its base package with Reinstall game. The complete package stays installed.	若要再次遊玩基礎遊戲，請用「重新安裝遊戲」安裝它的基礎包。完整包會保持安裝狀態。
++The active game is a complete package that already includes version\s	目前的遊戲是完整包，已包含版本\s
++Replace the complete package with this update?	要以此更新取代完整包嗎？
++The complete package folder is replaced by the base game with this update laid over it, so the update can be removed later. The complete package stays in place until the new installation is ready and checked.	完整包資料夾會被「基礎遊戲＋此更新」取代，之後便可移除更新。在新安裝準備就緒並檢查通過前，完整包會保持原狀。
++Saves, settings and DLC are kept.	存檔、設定與 DLC 會保留。
++This version is installed from a complete package. It can be replaced by the base game with this update laid over it.	此版本是從完整包安裝的。可以被「基礎遊戲＋此更新」取代。
++Replace with update...	以更新取代...
++From extracted folder...	從已解壓縮的資料夾...
++PS4 packages (*.pkg)	PS4 遊戲包 (*.pkg)
++Display mode	顯示模式
++Borderless Fullscreen fills the monitor. F11 switches while playing.	無邊框全螢幕會填滿螢幕。遊玩時按 F11 切換。
++Windowed	視窗模式
++Borderless Fullscreen	無邊框全螢幕
++Window size	視窗大小
++The game window's size in pixels in Windowed mode. The picture keeps its shape: other window shapes get black bars.	視窗模式下遊戲視窗的像素大小。畫面會保持比例：其他視窗形狀會出現黑邊。
++Monitor	螢幕
++The display the game opens on.	遊戲開啟時所在的顯示器。
++(the game's own size)	（遊戲本身的大小）
++Display\s	顯示器\s
++ (not connected)	 (未連接)
++ (primary)	 (主要)
++Aspect Ratio	畫面比例
++Sets the game's target rendering format and the Window size choices.	設定遊戲的目標渲染格式與視窗大小選項。
++This game build renders at 16:9; the other aspect ratios are not available for it.	此遊戲版本以 16:9 渲染；其他畫面比例無法使用。
++16:9 Original	16:9 原始
++16:10	16:10
++21:9 Ultrawide	21:9 超寬螢幕
++32:9 Super Ultrawide	32:9 超級超寬螢幕
++4:3	4:3
++5:4	5:4
++True Ultrawide	真・超寬螢幕
++Experimental. Expands gameplay beyond 16:9. Some scenes may show unintended background elements. Available with 21:9 and 32:9.	實驗性功能。將遊戲畫面擴展到 16:9 之外。某些場景可能顯示非預期的背景元素。可與 21:9 和 32:9 一起使用。
++This game build's scene projection is not verified; True Ultrawide is not available for it.	此遊戲版本的場景投影尚未驗證；無法使用真・超寬螢幕。
++Camera Mode	鏡頭模式
++Camera Zoom	鏡頭縮放
++Original (Default)	原始（預設）
++Stable	穩定
++Follow Player	跟隨玩家
++Dynamic (Default)	動態（預設）
++Original keeps the game's camera. Stable smooths small camera movements and zoom changes. Follow Player keeps the camera on your character, also online; with several players on this PC the screen stays shared. Scripted scenes keep their own camera.	原始：保持遊戲鏡頭。穩定：平滑小幅鏡頭移動與縮放變化。跟隨玩家：鏡頭保持在你的角色身上，線上遊玩也一樣；若這台 PC 上有多位玩家，畫面仍會共用。劇情場景保持其自己的鏡頭。
++Original keeps the game's camera. Stable smooths small camera movements and zoom changes. Follow Player keeps the camera on your character, also online; with several players on this PC the screen stays shared. Scripted scenes keep their own camera. Also in the in-game Options menu (F1).	原始：保持遊戲鏡頭。穩定：平滑小幅鏡頭移動與縮放變化。跟隨玩家：鏡頭保持在你的角色身上，線上遊玩也一樣；若這台 PC 上有多位玩家，畫面仍會共用。劇情場景保持其自己的鏡頭。也可在遊戲內選項選單（F1）中設定。
++Dynamic keeps the game's automatic zoom. A percentage fixes the world's size against the game's single-player view: lower values show more of the stage, higher values show characters larger. Small rooms and the stage's edges can hold the view closer. The HUD does not change.	動態：保持遊戲的自動縮放。百分比會依遊戲的單人視角固定世界大小：數值越低，看到的關卡範圍越大；數值越高，角色顯示越大。小房間與關卡邊緣可能讓視角保持較近。HUD 不會改變。
++Dynamic keeps the game's automatic zoom. A percentage fixes the world's size against the game's single-player view: lower values show more of the stage, higher values show characters larger. Small rooms and the stage's edges can hold the view closer. The HUD does not change. Also in the in-game Options menu (F1).	動態：保持遊戲的自動縮放。百分比會依遊戲的單人視角固定世界大小：數值越低，看到的關卡範圍越大；數值越高，角色顯示越大。小房間與關卡邊緣可能讓視角保持較近。HUD 不會改變。也可在遊戲內選項選單（F1）中設定。
++Renderer	渲染器
++Auto picks the best renderer and Vulkan version this system supports. Vulkan 1.3 is the standard renderer for modern graphics cards. Vulkan 1.2 and 1.1 are experimental modes for older graphics cards and drivers: they can be slower and still need specific hardware features, so not every Vulkan 1.2 or 1.1 card can run them. OpenGL is an experimental alternative that renders only part of the game's features. A choice other than Auto is used as is: when it cannot run, the game says what is missing. Takes effect the next time the game starts.	自動會挑選此系統支援的最佳渲染器與 Vulkan 版本。Vulkan 1.3 是現代顯示卡的標準渲染器。Vulkan 1.2 與 1.1 是給舊顯示卡與驅動程式的實驗性模式：可能較慢，且仍需要特定的硬體功能，因此不是每張 Vulkan 1.2 或 1.1 顯示卡都能執行。OpenGL 是實驗性替代方案，只渲染遊戲的部分功能。選擇「自動」以外的選項時會直接使用該選項：若無法執行，遊戲會說明缺少什麼。下次啟動遊戲時生效。
++OpenGL (Experimental)	OpenGL（實驗性）
++Auto picks the best renderer and Vulkan version this system supports. Vulkan 1.3 is the standard renderer for modern graphics cards. Vulkan 1.2 and 1.1 are experimental modes for older graphics cards and drivers: they can be slower and still need specific hardware features, so not every Vulkan 1.2 or 1.1 card can run them. OpenGL and Direct3D 11 are experimental alternatives that render only part of the game's features. A choice other than Auto is used as is: when it cannot run, the game says what is missing. Takes effect the next time the game starts.	自動會挑選此系統支援的最佳渲染器與 Vulkan 版本。Vulkan 1.3 是現代顯示卡的標準渲染器。Vulkan 1.2 與 1.1 是給舊顯示卡與驅動程式的實驗性模式：可能較慢，且仍需要特定的硬體功能，因此不是每張 Vulkan 1.2 或 1.1 顯示卡都能執行。OpenGL 與 Direct3D 11 是實驗性替代方案，只渲染遊戲的部分功能。選擇「自動」以外的選項時會直接使用該選項：若無法執行，遊戲會說明缺少什麼。下次啟動遊戲時生效。
++Direct3D 11 (Experimental)	Direct3D 11（實驗性）
++Graphics card	顯示卡
++The graphics card the game found the last time it started.	遊戲上次啟動時找到的顯示卡。
++Known after the game starts once	遊戲啟動一次後才會知道
++Vulkan driver	Vulkan 驅動程式
++Turnip	Turnip
++System	系統
++Driver at the last start	上次啟動時的驅動程式
++What the game actually ran on the last time it started. Nothing is shown before the first start.	遊戲上次啟動時實際使用的驅動程式。第一次啟動前不會顯示任何內容。
++Not started yet	尚未啟動
++Vulkan version	Vulkan 版本
++The Vulkan version the driver reported at the last start.	驅動程式在上次啟動時回報的 Vulkan 版本。
++Graphics at the last game start	上次啟動遊戲時的圖形設定
++The Vulkan driver is chosen automatically: Turnip on supported Adreno GPUs, otherwise the system driver.	Vulkan 驅動程式會自動選擇：在支援的 Adreno GPU 上使用 Turnip，否則使用系統驅動程式。
++Vulkan 1.2 (Experimental)	Vulkan 1.2（實驗性）
++Vulkan 1.1 (Experimental)	Vulkan 1.1（實驗性）
++Auto (Recommended)	自動（建議）
++(not supported)	（不支援）
++Auto uses %s on this graphics card.	自動在此顯示卡上使用 %s。
++This graphics card cannot use %s. Missing: %s.	此顯示卡無法使用 %s。缺少：%s。
++Auto uses OpenGL: no graphics card here can run the Vulkan renderer.	自動使用 OpenGL：這裡沒有顯示卡能執行 Vulkan 渲染器。
++Selects which graphics card renders the game. If the selected card is no longer available, the first available card is used.	選擇由哪張顯示卡渲染遊戲。若所選顯示卡已無法使用，會使用第一張可用的顯示卡。
++VSync	VSync
++On prevents tearing. Off allows it, for the lowest latency and G-Sync/FreeSync.	開啟可防止畫面撕裂。關閉則允許撕裂，以獲得最低延遲並支援 G-Sync/FreeSync。
++Presentation	呈現方式
++Controls how the rendered image fits a window or display with a different aspect ratio.	控制渲染影像如何適應不同畫面比例的視窗或顯示器。
++Letterbox	黑邊（Letterbox）
++Stretch	拉伸
++Scaling and sharpening	縮放與銳化
++Upscaling	畫面放大
++Enlarges the game's picture to a bigger window with AMD FidelityFX Super Resolution 1. It has no effect when the window is the size of the render resolution or smaller.	使用 AMD FidelityFX Super Resolution 1 將遊戲畫面放大到較大的視窗。當視窗大小等於或小於渲染解析度時沒有作用。
++FSR 1	FSR 1
++Sharpening	銳化
++Sharpens the final picture (AMD RCAS). It applies when the window is the size of the render resolution, or together with FSR 1 in a bigger window.	銳化最終畫面（AMD RCAS）。當視窗大小等於渲染解析度時會套用，或在較大視窗中與 FSR 1 一起套用。
++Sharpening strength	銳化強度
++How strong the sharpening is.	銳化的強度。
++Render resolution	渲染解析度
++The resolution the game renders at. It is separate from the window size: the picture is scaled to the window. 1440p and above need a powerful graphics card.	遊戲渲染的解析度。它與視窗大小無關：畫面會縮放到視窗。1440p 以上需要強大的顯示卡。
++This game build renders at its original size; the custom render resolutions are not available for it.	此遊戲版本以原始大小渲染；無法使用自訂渲染解析度。
++Native (1080p)	原生（1080p）
++480p	480p
++720p	720p
++1440p	1440p
++1800p	1800p
++4K	4K
++Anti-aliasing	反鋸齒
++SMAA smooths jagged edges on the finished picture, at a small cost in performance.	SMAA 會平滑完成畫面上的鋸齒邊緣，效能成本很小。
++SMAA	SMAA
++Texture filtering	材質過濾
++Sharper textures on floors and walls seen at an angle. Game uses the game's own filtering.	讓以角度觀看的地板與牆壁材質更銳利。「遊戲」使用遊戲自己的過濾方式。
++Game	遊戲
++Menu & Subtitles	選單與字幕
++Language used by game menus and subtitles.	遊戲選單與字幕使用的語言。
++English	英文
++French	法文
++German	德文
++Italian	義大利文
++Portuguese (Brazil)	葡萄牙文（巴西）
++Spanish	西班牙文
++Traditional Chinese	繁體中文
++Korean	韓文
++Japanese	日文
++Voice Language	語音語言
++Game Default	遊戲預設
++The language of every spoken voice: your characters, resurrected and AI party members, NPCs, enemies and the narrator. Each keeps its own voice; only the language changes. Menu & Subtitles do not change. Game Default leaves the game's own choice. Applies at the next game start.	所有語音的語言：你的角色、復活與 AI 隊員、NPC、敵人與旁白。各自保留自己的聲音；只改變語言。選單與字幕不會改變。「遊戲預設」保留遊戲自己的選擇。下次啟動遊戲時生效。
++The language of every spoken voice: characters, NPCs, enemies and the narrator. Each keeps its own voice. Menu & Subtitles do not change.	所有語音的語言：角色、NPC、敵人與旁白。各自保留自己的聲音。選單與字幕不會改變。
++Frame rate	幀率
++60 FPS is the original game rate. 30 shows every second frame. 120 and faster draw extra frames between the game's own on supported game builds: game speed, animation timing and online play stay as they were, and characters, scenery and the camera move more smoothly. 144 and 165 draw 120, Unlimited up to 240, as far as the display allows with VSync on. They need more CPU and GPU power. 90, and game builds without support, show the last frame again instead. Applies the next time the game starts.	60 FPS 是遊戲原始幀率。30 會顯示每兩幀中的一幀。在支援的遊戲版本上，120 以上會在遊戲自己的幀之間繪製額外幀：遊戲速度、動畫時序與線上遊玩保持不變，角色、場景與鏡頭移動更平滑。144 與 165 繪製 120，Unlimited 最高 240，視開啟 VSync 時顯示器允許的程度而定。它們需要更多 CPU 與 GPU 效能。90，以及不支援的遊戲版本，會改為再次顯示上一幀。下次啟動遊戲時生效。
++Unlimited	無限制
++60 FPS (Original)	60 FPS（原始）
++Frame rate in title	標題列顯示幀率
++Shows the frame rate in the window title: Dragon's Crown Pro | FPS: 60.00	在視窗標題列顯示幀率：Dragon's Crown Pro | FPS: 60.00
++Render resolution in title	標題列顯示渲染解析度
++Shows the game's render resolution in the window title: Dragon's Crown Pro | 1920x1080	在視窗標題列顯示遊戲的渲染解析度：Dragon's Crown Pro | 1920x1080
++Frame counter	幀率計數器
++Shows the frame rate and frame time in a corner of the game.	在遊戲角落顯示幀率與幀時間。
++Arachnophobia Safe Mode	蜘蛛恐懼症安全模式
++Redraws the Giant Spider as two soft cream bodies with two orange eyes, with no legs or fangs. Gameplay does not change. It rewrites one picture file in the installed game archive (a few seconds, reversible); the change is kept across reinstalls.	將巨型蜘蛛重繪為兩個柔和的奶油色身體與兩隻橘色眼睛，沒有腳和獠牙。玩法不變。它會改寫已安裝遊戲封存檔中的一個圖片檔案（需數秒，可還原）；重新安裝後仍會保留此變更。
++Story Skip Offer	劇情跳過提示
++Offers the game's built-in story skip when creating a new character	建立新角色時提供遊戲內建的劇情跳過
++Tutorial Skip Offer	教學跳過提示
++Lets new characters choose whether to begin the tutorial	讓新角色選擇是否開始教學
++Allow overlay programs	允許疊加程式
++For programs that draw over games (recording, chat, store and performance overlays). On, PLAY starts the game as a separate program from this launcher, so they can attach to it cleanly. Off starts the game the usual way.	適用於在遊戲上繪製畫面的程式（錄影、聊天、商店與效能疊加介面）。開啟時，按 PLAY 會將遊戲以獨立程式啟動，與此啟動器分開，讓它們能乾淨地附加。關閉時以一般方式啟動遊戲。
++Off	關閉
++On	開啟
++Hidden	隱藏
++Shown	顯示
++At startup	啟動時
++Show this launcher	顯示此啟動器
++Off starts the game directly. Hold Shift while starting to bring it back.	關閉會直接啟動遊戲。啟動時按住 Shift 可將它叫回。
++Off starts the game directly. Hold Shift while starting, or start the program with --launcher, to bring it back.	關閉會直接啟動遊戲。啟動時按住 Shift，或以 --launcher 啟動程式，可將它叫回。
++Reset settings	重設設定
++Put every setting back to its default.	將所有設定還原為預設值。
++Reset all settings	重設所有設定
++Put every setting back to its default?	要將所有設定還原為預設值嗎？
++Settings reset to defaults.	設定已重設為預設值。
++Settings reset to defaults. Save or press Play to keep them.	設定已重設為預設值。儲存或按 Play 以保留。
++Press a key...  (Esc cancels)	請按一個按鍵...  (Esc 取消)
++(none)	（無）
++Cheats are disabled while Online Play is enabled	線上遊玩啟用時，作弊功能已停用
++Press F10 while playing to open the Cheats menu. Changes made there apply only to the current session. Meant for offline and local play.	遊玩時按 F10 開啟作弊選單。在那裡做的變更只套用於目前工作階段。適用於離線與本機遊玩。
++Cheats are not available for\s	作弊功能不適用於\s
++Infinite Health	無限生命值
++Freezes local human players' current health	凍結本機真人玩家的目前生命值
++Infinite Ally Health	無限盟友生命值
++Freezes AI allies' current health	凍結 AI 盟友的目前生命值
++Infinite Mana	無限魔力
++Prevent mana from decreasing when casting spells	施放法術時魔力不會減少
++Infinite Ally Mana	無限盟友魔力
++Prevent AI allies' mana from decreasing when casting spells	AI 盟友施放法術時魔力不會減少
++Infinite Lives	無限生命次數
++Prevent remaining lives from decreasing	剩餘生命次數不會減少
++Infinite Durability	無限耐久度
++Prevent equipped gear from losing durability	已裝備的裝備不會損失耐久度
++Infinite Ally Durability	無限盟友耐久度
++Prevent AI allies' equipped gear from losing durability	AI 盟友已裝備的裝備不會損失耐久度
++Infinite Arrows	無限箭矢
++Prevent the Elf's arrows from decreasing	精靈的箭矢不會減少
++Infinite Skill Points	無限技能點數
++Prevent skill points from decreasing when spent	花費技能點數時不會減少
++Infinite Skill Uses	無限技能使用次數
++Prevent equipped skill uses from decreasing when used	使用已裝備技能時，使用次數不會減少
++Infinite Items	無限道具
++Prevent consumable items from decreasing when used	使用消耗型道具時不會減少
++Infinite Gold	無限金幣
++Prevent gold from decreasing when spent	花費金幣時不會減少
++Movement Speed	移動速度
++Multiplies the normal movement speed	將一般移動速度乘上倍率
++Experience Multiplier	經驗值倍率
++Multiplies the experience each award adds	將每次獎勵增加的經驗值乘上倍率
++Damage Taken	受到的傷害
++Scales the damage local human players take	調整本機真人玩家受到的傷害比例
++Infinite Ally Skill Uses	無限盟友技能使用次數
++Prevent AI allies' equipped skill uses from decreasing when used	AI 盟友使用已裝備技能時，使用次數不會減少
++Infinite Ally Items	無限盟友道具
++Prevent AI allies' consumable items from decreasing when used	AI 盟友使用消耗型道具時不會減少
++Damage Multiplier	傷害倍率
++Multiplies the damage enemies take	將敵人受到的傷害乘上倍率
++Controller	控制器
++Automatic: Xbox controllers work without setup.	自動：Xbox 控制器無需設定即可使用。
++Controller prompts	控制器按鍵提示
++The buttons the game's prompts show. Xbox rewrites the button pictures in the installed game archives (a few seconds, reversible); the change is kept across reinstalls.	遊戲提示顯示的按鈕。Xbox 會改寫已安裝遊戲封存檔中的按鈕圖片（需數秒，可還原）；重新安裝後仍會保留此變更。
++Xbox prompts are not available for this game build.	此遊戲版本不支援 Xbox 按鍵提示。
++PlayStation (original)	PlayStation（原始）
++Keyboard	鍵盤
++Keyboard Player	鍵盤玩家
++The player the keyboard plays. Auto shares Player 1 with the first controller, or plays it alone without one, and never takes a player from a controller. Player 1 to 4 keeps that player for the keyboard while another is free; controllers take the others. Disabled turns the keyboard off as a game controller; hotkeys, the Options menu and text entry keep working. Applies at the next game start.	鍵盤所操作的玩家。自動會與第一個控制器共用玩家 1，或在沒有控制器時獨自操作玩家 1，且永遠不會搶走控制器的玩家。玩家 1 至 4 會在有其他空位時為鍵盤保留該玩家；控制器使用其他玩家。停用會關閉鍵盤作為遊戲控制器；快速鍵、選項選單與文字輸入仍可運作。於下次啟動遊戲時套用。
++Auto (Default)	自動（預設）
++Player 1	玩家 1
++Player 2	玩家 2
++Player 3	玩家 3
++Player 4	玩家 4
++Disabled	停用
++Controller Assignment	控制器指派
++Chooses the player each connected controller plays. Auto keeps the automatic order. Controllers that Steam Input, DS4Windows or ViGEm add are listed like any other; set one to Disabled to leave it out. An assignment covers every controller of the same model, is kept while the controller is unplugged and applies at the next game start. A controller assigned to a player gets it even where Keyboard Player keeps it; the keyboard then shares that player.	選擇每個已連接控制器所操作的玩家。自動保持自動順序。Steam Input、DS4Windows 或 ViGEm 新增的控制器會像其他控制器一樣列出；將其設為停用即可排除。指派涵蓋所有相同型號的控制器，控制器拔除時仍會保留，並於下次啟動遊戲時套用。指派給某玩家的控制器，即使鍵盤玩家保留該玩家，也會取得該玩家；鍵盤則改為共用該玩家。
++Two controllers ask for the same player: the first one detected gets it, and the other takes a free player.	兩個控制器要求同一玩家：先偵測到的取得該玩家，另一個使用空閒玩家。
++identical controllers: Disabled covers all of them, a player goes to the first detected.	相同的控制器：停用涵蓋全部，玩家指派給先偵測到的。
++saved for controllers that are not connected.	已為未連接的控制器儲存。
++Detected controllers	偵測到的控制器
++None. Connect a controller to assign it a player.	無。連接控制器以指派玩家。
++Saved assignments	已儲存的指派
++Forget	忘記
++Forget the assignments of controllers that are not connected?	要忘記未連接控制器的指派嗎？
++Forgot the assignments of controllers that are not connected.	已忘記未連接控制器的指派。
++The list of saved assignments is full. Forget the ones that are not connected first.	已儲存指派清單已滿。請先忘記未連接的指派。
++Keyboard defaults	鍵盤預設值
++Puts the keyboard controls and the port hotkeys back to their defaults.	將鍵盤控制與移植版快速鍵還原為預設值。
++Reset to defaults	重設為預設值
++Put every key back to its default?	要將每個按鍵還原為預設值嗎？
++Reset	重設
++Keys reset to defaults.	按鍵已重設為預設值。
++Keyboard controls	鍵盤控制
++Port hotkeys	移植版快速鍵
++Mouse	滑鼠
++Mouse Controls	滑鼠控制
++Enables mouse buttons, wheel and pointer controls during gameplay.	在遊戲中啟用滑鼠按鈕、滾輪與指標控制。
++Used together with the keyboard and the controller while Mouse Controls is On. Each mouse button presses one control; choosing a control another button has moves it. Pointer Control hides the cursor and moves the game's pointer with the mouse; the interaction button then performs the pointer interaction.	滑鼠控制開啟時，與鍵盤和控制器一起使用。每個滑鼠按鈕按下一個控制；選擇已被其他按鈕使用的控制會將其移動。指標控制會隱藏游標，並以滑鼠移動遊戲指標；互動按鈕隨後執行指標互動。
++Mouse defaults	滑鼠預設值
++Puts the mouse buttons, wheel, Pointer Control Mode and pointer sensitivity back to their defaults.	將滑鼠按鈕、滾輪、指標控制模式與指標靈敏度還原為預設值。
++Put every mouse control back to its default?	要將每個滑鼠控制還原為預設值嗎？
++Mouse controls reset to defaults.	滑鼠控制已重設為預設值。
++Pointer Control	指標控制
++Pointer Interaction	指標互動
++Choose the control this mouse button presses.	選擇此滑鼠按鈕要按下的控制。
++This button is Pointer Control. Pick another Pointer Control button below to use it for a control.	此按鈕是指標控制。在下方選擇另一個指標控制按鈕，才能將它用於控制。
++Also performs the pointer interaction while Pointer Control is active.	指標控制啟用時，也執行指標互動。
++This button is Pointer Interaction while Always On is selected. Pick another Pointer Interaction button below to use it for a control.	選擇「永遠開啟」時，此按鈕是指標互動。在下方選擇另一個指標互動按鈕，才能將它用於控制。
++Pointer Control Mode	指標控制模式
++Touchscreen	觸控螢幕
++Touchscreen Mode	觸控螢幕模式
++PS4 Touchpad	PS4 觸控板
++PS Vita Direct Touch	PS Vita 直接觸控
++PS4 Touchpad moves the pointer by dragging your finger, like the touchpad of the PS4 version. PS Vita Direct Touch places the pointer where you touch the screen and a quick tap clicks there. Only physical touchscreens are affected, never a controller's touchpad. Applies at the next game start.	PS4 觸控板以拖曳手指移動指標，如同 PS4 版的觸控板。PS Vita 直接觸控將指標放在你觸摸螢幕的位置，快速點按即可在該處點擊。只影響實體觸控螢幕，永遠不影響控制器的觸控板。於下次啟動遊戲時套用。
++Hold moves the game's pointer while the Pointer Control button is held. Always On moves it whenever the mouse is free for gameplay, which suits a trackpad.	按住會在按住指標控制按鈕時移動遊戲指標。永遠開啟會在滑鼠可用於遊戲時隨時移動指標，適合觸控板。
++Hold	按住
++Always On	永遠開啟
++Steam Deck Trackpad	Steam Deck 觸控板
++Auto moves the game's pointer with the Steam Deck trackpad in Gaming Mode without holding Pointer Control, and the trackpad click is the Pointer Interaction. Off keeps ordinary mouse behavior, for a mouse plugged into the Steam Deck.	自動會在遊戲模式下以 Steam Deck 觸控板移動遊戲指標，無需按住指標控制，且觸控板點擊即為指標互動。關閉保持一般滑鼠行為，適用於插入 Steam Deck 的滑鼠。
++Auto	自動
++Not used while Always On is selected. The button is kept for Hold.	選擇「永遠開啟」時不使用。此按鈕保留給「按住」。
++moved from	移自
++Hold this button and move the mouse to control the game's pointer. Releasing it goes back to normal play.	按住此按鈕並移動滑鼠來控制遊戲指標。放開後回到正常遊玩。
++While Pointer Control is active, this button performs the pointer interaction. It cannot be the same button as Pointer Control.	指標控制啟用時，此按鈕執行指標互動。它不能與指標控制是同一個按鈕。
++Pointer Control and Pointer Interaction need two different mouse buttons.	指標控制與指標互動需要兩個不同的滑鼠按鈕。
++Mouse Sensitivity	滑鼠靈敏度
++Controls how fast mouse movement moves the game's pointer.	控制滑鼠移動帶動遊戲指標的速度。
++Default	預設
++Wheel up	滾輪向上
++Wheel down	滾輪向下
++The button a wheel step presses. Off by default.	滾輪一格要按下的按鈕。預設關閉。
++Clear	清除
++Press a mouse button...  (Esc cancels)	請按一個滑鼠按鈕...  (Esc 取消)
++Left Mouse	滑鼠左鍵
++Right Mouse	滑鼠右鍵
++Middle Mouse	滑鼠中鍵
++Mouse 4	滑鼠 4
++Mouse 5	滑鼠 5
++Click a key, then press the new one. Esc cancels. A key can be used for more than one control.	點按一個按鍵，再按新的按鍵。Esc 取消。一個按鍵可用於多個控制。
++That key cannot be used.	該按鍵無法使用。
++Left stick up	左搖桿上
++Left stick down	左搖桿下
++Left stick left	左搖桿左
++Left stick right	左搖桿右
++Right stick up	右搖桿上
++Right stick down	右搖桿下
++Right stick left	右搖桿左
++Right stick right	右搖桿右
++Cross (A)	Cross (A)
++Circle (B)	Circle (B)
++Square (X)	Square (X)
++Triangle (Y)	Triangle (Y)
++L1	L1
++R1	R1
++L2	L2
++R2	R2
++L3	L3
++R3	R3
++D-pad up	D-pad 上
++D-pad down	D-pad 下
++D-pad left	D-pad 左
++D-pad right	D-pad 右
++Options (Start)	Options (Start)
++Touchpad left (Back)	觸控板左 (Back)
++Touchpad right	觸控板右
++Cheats menu	作弊選單
++Window mode	視窗模式
++Comms Wheel	通訊輪盤
++Exit Game	結束遊戲
++Controller shortcuts	控制器快速鍵
++Controller Exit Shortcut	控制器結束快速鍵
++Hold L1 + R1 + Options for 2 seconds to close the game. Applies at the next game start.	按住 L1 + R1 + Options 2 秒以關閉遊戲。於下次啟動遊戲時套用。
++Controller Comms Wheel Shortcut	控制器通訊輪盤快速鍵
++Opens the Comms Wheel in online rooms. Bare D-pad Up stays normal game input unless D-pad Up is selected. Applies at the next game start.	在線上房間開啟通訊輪盤。除非選取 D-pad 上，否則單獨的 D-pad 上仍為一般遊戲輸入。於下次啟動遊戲時套用。
++View / Back + D-pad Up	View / Back + D-pad 上
++L1 + D-pad Up	L1 + D-pad 上
++R1 + D-pad Up	R1 + D-pad 上
++D-pad Up	D-pad 上
++This open source PC port is maintained and developed in my free time. If you enjoy the project and would like to support its continued development, you can sponsor my work on GitHub.	這個開源 PC 移植版是我利用閒暇時間維護與開發的。如果你喜歡這個專案，並想支持它持續開發，可以在 GitHub 上贊助我的工作。
++Support is completely optional and helps support ongoing improvements and future projects.	支持完全出於自願，有助於持續改進與未來的專案。
++Dragon's Crown Pro for PlayStation 4, running natively on this PC. The game itself is not included; it runs from the user's own copy.	PlayStation 4 版 Dragon's Crown Pro，在此 PC 上原生運行。遊戲本身未包含在內；它以使用者自己的副本運行。
++Where the prepared game is read from.	讀取已準備遊戲的位置。
++Open game folder	開啟遊戲資料夾
++Saves and settings	存檔與設定
++Settings, saves and caches.	設定、存檔與快取。
++Open user folder	開啟使用者資料夾
++Settings file	設定檔案
++Launcher choices stored as plain text.	以純文字儲存的啟動器選項。
++Show settings file	顯示設定檔案
++Put the launcher and display settings back to their defaults.	將啟動器與顯示設定還原為預設值。
++Diagnostics	診斷
++Detailed logging	詳細記錄
++Keeps logs for normal sessions. Crash diagnostics are always preserved.	保留一般工作階段的記錄。崩潰診斷永遠會保留。
++Logs folder	記錄資料夾
++Open the folder containing session and crash logs	開啟包含工作階段與崩潰記錄的資料夾
++Open logs folder	開啟記錄資料夾
++Selected package	選取的套件
++Copying the selected folder into the app...	正在將選取的資料夾複製到應用程式中...
++No file picker is available on this device.	此裝置沒有可用的檔案選擇器。
++The selected package cannot be opened.	無法開啟選取的套件。
++The selected package can only be streamed by the app that offers it. Copy it to the device's storage and select it there.	選取的套件只能由提供它的應用程式串流。請將它複製到裝置的儲存空間，再從那裡選取。
++The selected folder cannot be read.	無法讀取選取的資料夾。
++No game found: select an extracted PS4 game or update folder (eboot.bin and sce_sys/param.sfo).	找不到遊戲：請選取已解壓的 PS4 遊戲或更新資料夾（eboot.bin 與 sce_sys/param.sfo）。
++Recovery tools	修復工具
++Import or check the game and export the diagnostic log outside this launcher, for when it cannot install or start the game.	在此啟動器外匯入或檢查遊戲並匯出診斷記錄，適用於它無法安裝或啟動遊戲時。
++Open recovery tools	開啟修復工具
++Port version	移植版版本
++Platform	平台
++Libraries	程式庫
++Not installed	未安裝
++Could not open the logs folder.	無法開啟記錄資料夾。
++Arachnophobia Safe Mode:\s	蜘蛛恐懼症安全模式：\s
++On.	開啟。
++Off.	關閉。
++Controller prompts:\s	控制器按鍵提示：\s
++Game files unchanged.	遊戲檔案未變更。
++Could not change the game files. See the log.	無法變更遊戲檔案。請查看記錄。
++Enabling Arachnophobia Safe Mode...	正在啟用蜘蛛恐懼症安全模式...
++Disabling Arachnophobia Safe Mode...	正在停用蜘蛛恐懼症安全模式...
++Switching to Xbox prompts...	正在切換為 Xbox 按鍵提示...
++Restoring PlayStation prompts...	正在還原 PlayStation 按鍵提示...
++Restoring\s	正在還原\s
++Patching\s	正在修補\s
++Preparing the game...	正在準備遊戲...
++Verifying the installation...	正在驗證安裝...
++Finishing...	正在完成...
++Unpacking the game files...	正在解壓遊戲檔案...
++Checking the game files...	正在檢查遊戲檔案...
++Unpacking the update...	正在解壓更新...
++Copying the game files...	正在複製遊戲檔案...
++Checking the package...	正在檢查套件...
++Checking the game folder...	正在檢查遊戲資料夾...
++Cancelled	已取消
++Could not change the game files	無法變更遊戲檔案
++Game installed	遊戲已安裝
++Dragon's Crown Pro is ready to play.	Dragon's Crown Pro 已可遊玩。
++Installation cancelled	安裝已取消
++The installed game was not changed.	已安裝的遊戲未變更。
++Not a PS4 package	不是 PS4 套件
++Select the Dragon's Crown Pro .pkg file.	請選取 Dragon's Crown Pro .pkg 檔案。
++This package cannot be unpacked	此套件無法解壓
++It is encrypted for a PS4 console. Select a decrypted (fake) PKG of the game.	它是為 PS4 主機加密的。請選取遊戲的已解密（fake）PKG。
++Not a game folder	不是遊戲資料夾
++Select the folder that contains eboot.bin, sce_module and sce_sys.	請選取包含 eboot.bin、sce_module 與 sce_sys 的資料夾。
++Wrong game	遊戲錯誤
++This is not Dragon's Crown Pro.	這不是 Dragon's Crown Pro。
++This port supports\s	此移植版支援\s
++ and\s	 與\s
++The package or folder is incomplete or some of the game's files are missing. Copy or download it again.	套件或資料夾不完整，或缺少部分遊戲檔案。請重新複製或下載。
++The package or folder could not be read or is damaged. Check it, then try again.	套件或資料夾無法讀取或已損壞。請檢查後再試一次。
++Choose another source	選擇其他來源
++Select your game package or extracted game folder, not something inside the port's own game folder.	請選取你的遊戲套件或已解壓的遊戲資料夾，不要選取移植版自身遊戲資料夾內的東西。
++Could not install the game	無法安裝遊戲
++The port's game folder holds other files. Move them out and try again.	移植版的遊戲資料夾中有其他檔案。請將它們移出後再試一次。
++Not enough free space	可用空間不足
++The game needs about 6 GB. Free up disk space and try again.	遊戲需要約 6 GB。請釋放磁碟空間後再試一次。
++The game files could not be written next to the port.	無法將遊戲檔案寫入移植版旁邊。
++Could not prepare the game	無法準備遊戲
++The game's code could not be prepared. The log has the details.	無法準備遊戲程式碼。記錄中有詳細資訊。
++Base game required	需要主遊戲
++This package is an update. Install the 1.00 base package of the same game first (CUSA10454 1.00 USA, CUSA07001 1.00 Japan or CUSA10209 1.00 Asia/Hong Kong), then install the update.	此套件是更新。請先安裝同一遊戲的 1.00 主套件（CUSA10454 1.00 美國、CUSA07001 1.00 日本或 CUSA10209 1.00 亞洲／香港），再安裝更新。
++Game activated	遊戲已啟用
++The selected build is now the active game.	選取的版本現在是使用中的遊戲。
++Already up to date	已是最新
++This version is already the active game.	此版本已是使用中的遊戲。
++Dragon's Crown Pro version not supported yet	尚未支援此 Dragon's Crown Pro 版本
++Diagnostic information was written to the latest log. Please share the latest log when reporting this version on GitHub.	診斷資訊已寫入最新記錄。在 GitHub 回報此版本時，請分享最新記錄。
++was recognized, but this executable variant is not supported yet.	已辨識，但尚未支援此執行檔變體。
++An unexpected error occurred.	發生未預期的錯誤。
++Online play	線上遊玩
++Lets the game's own Online menu create and join rooms. Players meet in the lobby; the game itself runs directly between your PCs. With Leaderboard Participation on, your Online name and eligible results can appear in the public Leaderboards.	讓遊戲自己的線上選單建立與加入房間。玩家在大廳相遇；遊戲本身直接在你們的 PC 之間運行。開啟排行榜參與時，你的線上名稱與符合資格的成績可出現在公開排行榜中。
++Online name	線上名稱
++What other players see: up to 16 letters, digits, - or _.	其他玩家看到的名稱：最多 16 個字母、數字、- 或 _。
++Your friend code	你的好友代碼
++Share this code so another player can add you.	分享此代碼，讓其他玩家可以加你為好友。
++Connection test	連線測試
++Checks that you can reach the online service and that other players can reach you. Takes a few seconds.	檢查你能否連到線上服務，以及其他玩家能否連到你。需要數秒。
++Ping display	Ping 顯示
++Shows the round trip to the other players in game. F3 switches it while playing.	在遊戲中顯示與其他玩家的往返時間。遊玩時按 F3 切換。
++Early Story Online	早期劇情線上遊玩
++Lets you host online play right after the tutorial. The tutorial remains single-player. Only the host needs this option; guests keep their own campaign progress. Early story rooms are friend/direct only.	讓你在教學後立即主持線上遊玩。教學仍為單人遊玩。只有房主需要此選項；訪客保留自己的戰役進度。早期劇情房間僅限好友／直接加入。
++Cannot reach the online service right now. Run the Connection test for details.	目前無法連到線上服務。請執行連線測試查看詳細資訊。
++Incompatible	不相容
++New friend request	新的好友請求
++     Accept	     接受
++Decline	拒絕
++Not available right now	目前無法使用
++Connecting...	正在連線...
++Copy	複製
++Friend code copied.	好友代碼已複製。
++Testing...	正在測試...
++Run test	執行測試
++Friends	好友
++Add a friend	新增好友
++Their friend code, for example ABCD-EFGH.	對方的好友代碼，例如 ABCD-EFGH。
++Send request	傳送邀請
++Your request is waiting for an answer.	你的邀請正在等待回覆。
++Cancel request	取消邀請
++Remove	移除
++Settings	設定
++Lobby	大廳
++Show me in Lobby	在大廳顯示我
++Enable this option to let other Dragon's Crown Pro players see your Online name and send you a friend request.	啟用此選項，讓其他 Dragon's Crown Pro 玩家能看到你的線上名稱並傳送好友邀請給你。
++Other Dragon's Crown Pro players can see your Online name and send you a friend request.	其他 Dragon's Crown Pro 玩家可以看到你的線上名稱並傳送好友邀請給你。
++Players in Lobby	大廳中的玩家
++Send friend request	傳送好友邀請
++Pending	等待中
++Accept	接受
++No players are currently visible in the Lobby.	目前大廳中沒有可見的玩家。
++%s more players are not shown.	還有 %s 名玩家未顯示。
++The Lobby is not available right now.	大廳目前無法使用。
++Refresh lobby	重新整理大廳
++Refreshing...	重新整理中...
++Updated just now	剛剛更新
++Updated %s min ago	%s 分鐘前更新
++Version unknown	版本不明
++Unrecognized version	無法辨識的版本
++Unknown platform	平台不明
++Could not refresh the Lobby.	無法重新整理大廳。
++That player is no longer in the Lobby.	該玩家已不在大廳中。
++No friends yet. A friend in a room appears in the game's Join Friends Room list.	尚無好友。在房間中的好友會出現在遊戲內的「加入好友房間」清單中。
++Online, in a room	線上，在房間中
++Offline	離線
++ wants to be your friend	 想成為你的好友
++If Windows asks whether to allow network access, choose Allow access so other players can connect to you.	如果 Windows 詢問是否允許網路存取，請選擇「允許存取」，讓其他玩家能連線到你。
++Online service	線上服務
++Your online identity could not be created.	無法建立你的線上身分。
++Cannot reach the online service. Check your internet connection.	無法連上線上服務。請檢查你的網路連線。
++Connected.	已連線。
++Not checked.	未檢查。
++Your router may stop some players from connecting to you.	你的路由器可能會阻止部分玩家連線到你。
++Direct connections	直接連線
++Another router is in front of yours (often your provider's), so it cannot be opened automatically.	你的路由器前方還有另一台路由器（通常是你的網路供應商的），因此無法自動開啟。
++Automatic setup is not available on your router.	你的路由器不支援自動設定。
++Router configuration	路由器設定
++Relay fallback	中繼備援
++Available. A match that cannot connect directly connects through the online service	可用。無法直接連線的對戰會透過線上服務連線
++Not ready: cannot reach the online service	未就緒：無法連上線上服務
++Ready for online play	已準備好線上遊玩
++Ready for online play through the relay	已準備好透過中繼線上遊玩
++Ready for online play; direct depends on your network	已準備好線上遊玩；直接連線取決於你的網路
++Unlikely: your game and the online service use different public addresses (proxy or VPN?), and it cannot share the game's yet	不太可能：你的遊戲與線上服務使用不同的公開位址（代理或 VPN？），且尚無法共用遊戲的位址
++Your game and the online service use different public addresses (proxy or VPN?). Direct connectivity will be verified when joining a match	你的遊戲與線上服務使用不同的公開位址（代理或 VPN？）。直接連線能力將在加入對戰時驗證
++Limited: the multiplayer UDP port could not be opened	受限：無法開啟多人遊戲的 UDP 連接埠
++Limited: direct connections may be blocked by your network	受限：直接連線可能被你的網路封鎖
++Limited: some players may not be able to connect to you	受限：部分玩家可能無法連線到你
++Install a supported game to view its trophies.	安裝支援的遊戲以檢視其獎盃。
++Trophy metadata requires a Trophy Key.	獎盃中繼資料需要獎盃金鑰。
++Dragon's Crown Pro PC does not include or generate this key.	Dragon's Crown Pro PC 不包含也不會產生此金鑰。
++You can enter your own key or import it from an existing shadPS4 installation.	你可以輸入自己的金鑰，或從現有的 shadPS4 安裝匯入。
++The Trophy Key could not decrypt this game's trophy metadata.	獎盃金鑰無法解密此遊戲的獎盃中繼資料。
++Change the key, import another one, or remove it.	更換金鑰、匯入另一把，或將其移除。
++Trophy list unavailable	獎盃清單無法使用
++This game folder has no trophy pack. Install the game again.	此遊戲資料夾沒有獎盃包。請重新安裝遊戲。
++The game's trophy pack could not be read. Install the game again.	無法讀取遊戲的獎盃包。請重新安裝遊戲。
++Enter Trophy Key	輸入獎盃金鑰
++Import from shadPS4...	從 shadPS4 匯入...
++Trophy Key	獎盃金鑰
++Configured	已設定
++Change...	變更...
++No file chooser (zenity or kdialog) is installed, so a key file cannot be imported here. Use Enter Trophy Key instead.	未安裝檔案選擇器（zenity 或 kdialog），因此無法在此匯入金鑰檔案。請改用「輸入獎盃金鑰」。
++Select a shadPS4 keys.json or config.toml	選擇 shadPS4 的 keys.json 或 config.toml
++shadPS4 key files	shadPS4 金鑰檔案
++No valid Trophy Key was found in this file.	此檔案中找不到有效的獎盃金鑰。
++The Trophy Key could not be saved. Check that the user folder can be written.	無法儲存獎盃金鑰。請確認 user 資料夾可寫入。
++A Trophy Key is already configured. Replace it?	已設定獎盃金鑰。要取代它嗎？
++Remove the Trophy Key? Your trophies are kept.	要移除獎盃金鑰嗎？你的獎盃會保留。
++Show key	顯示金鑰
++Enter exactly 32 hexadecimal characters (0-9, A-F).	請輸入正好 32 個十六進位字元（0-9、A-F）。
++Replace	取代
++The Trophy Key could not be removed. Check that the user folder can be written.	無法移除獎盃金鑰。請確認 user 資料夾可寫入。
++%d / %d unlocked     %d%%	%d / %d 已解鎖     %d%%
++Saved trophies	已儲存的獎盃
++Names, icons and grades appear once the trophy list can be read.	能讀取獎盃清單後，就會顯示名稱、圖示與等級。
++Trophy	獎盃
++%d / %d unlocked	%d / %d 已解鎖
++%d / %d unlocked     %d / %d G	%d / %d 已解鎖     %d / %d G
++UNLOCKED	已解鎖
++Platinum	白金
++Gold	金幣
++Silver	銀
++Bronze	銅
++Unknown	不明
++Select your Dragon's Crown Pro package (.pkg)	選擇你的 Dragon's Crown Pro 遊戲包（.pkg）
++Up	上一層
++Show all files	顯示所有檔案
++This folder cannot be read.	無法讀取此資料夾。
++This folder is empty.	此資料夾是空的。
++No .pkg files or folders here.	這裡沒有 .pkg 檔案或資料夾。
++../  (parent folder)	../  （上層資料夾）
++Choose the .pkg file. Controller: D-pad to move, A to choose, B to cancel.	選擇 .pkg 檔案。控制器：D-pad 移動，A 選擇，B 取消。
++Select this folder	選擇此資料夾
++Open the folder with eboot.bin, sce_module and sce_sys, then select it. Controller: D-pad to move, A to open, B to cancel.	開啟包含 eboot.bin、sce_module 與 sce_sys 的資料夾，然後選擇它。控制器：D-pad 移動，A 開啟，B 取消。
++Program folder	程式資料夾
++Home folder	家目錄資料夾
++Downloads	下載
++Desktop	桌面
++Documents	文件
++Computer	電腦
++The game could not start	遊戲無法啟動
++Dragon's Crown Pro PC cannot run on this system.	Dragon's Crown Pro PC 無法在此系統上執行。
++Checking for updates	檢查更新中
++Update available	有可用更新
++Downloading update	下載更新中
++Verifying update	驗證更新中
++Update ready	更新已就緒
++Update check failed	更新檢查失敗
++Update failed	更新失敗
++Release notes	版本說明
++Contacting GitHub...	正在聯絡 GitHub...
++Version\s	版本\s
++ is available	 已推出
++You are using\s	你正在使用\s
++UPDATE NOW	立即更新
++Automatic installation is not available.	無法自動安裝。
++Downloading update\s	下載更新\s
++Checking the download and preparing the files.	正在檢查下載並準備檔案。
++ is ready. The launcher will restart.	 已就緒。啟動器將重新啟動。
++RESTART TO UPDATE	重新啟動以更新
++Check your connection and try again.	請檢查連線後再試一次。
++RETRY	重試
++Checking for updates...	檢查更新中...
++Downloading update...	下載更新中...
++This build's version could not be read.	無法讀取此版本的版本號。
++The update check could not start.	無法開始更新檢查。
++The update check failed.	更新檢查失敗。
++The update response could not be read.	無法讀取更新回應。
++The update address is not secure.	更新位址不安全。
++The update package address is not secure.	更新包位址不安全。
++The update package has an invalid size.	更新包大小無效。
++The checksum address is not secure.	校驗碼位址不安全。
++The published checksum file does not match its own digest.	已發布的校驗碼檔案與其自身的摘要不符。
++The published checksum file is not valid.	已發布的校驗碼檔案無效。
++The release does not provide a trusted SHA-256 checksum.	此版本未提供可信的 SHA-256 校驗碼。
++The update download is incomplete.	更新下載不完整。
++The downloaded update does not match its SHA-256 checksum.	下載的更新與其 SHA-256 校驗碼不符。
++Cannot write the update manifest.	無法寫入更新清單。
++The update download could not start.	無法開始下載更新。
++The update download failed.	更新下載失敗。
++The update helper is missing from this installation.	此安裝缺少更新輔助程式。
++The update helper is missing from this installation. Reinstall this release to enable automatic updates.	此安裝缺少更新輔助程式。請重新安裝此版本以啟用自動更新。
++Automatic installation is available in the AppImage build.	AppImage 版本可自動安裝。
++On Android, install the new release's APK; the app does not replace itself.	在 Android 上，請安裝新版本的 APK；應用程式不會自行取代。
++The updater has no package name for this build.	更新程式沒有此版本的套件名稱。
++The release response is too large.	版本回應過大。
++The game process was already created.	遊戲程序已經建立。
++The game runs in the launcher's process on this system.	在此系統上，遊戲在啟動器的程序中執行。
++The update helper is only used on Windows.	更新輔助程式僅用於 Windows。
++Cannot find a temporary folder for the update.	找不到更新用的暫存資料夾。
++Cannot find a free temporary folder for the update.	找不到可用的更新暫存資料夾。
++The update workspace cannot be inside the installation.	更新工作區不能位於安裝目錄內。
++Cannot create the update workspace.	無法建立更新工作區。
++Automatic installation is not available in this build.	此版本無法自動安裝。
++The update test checksum is not valid.	更新測試校驗碼無效。
++Skip Intro	跳過開頭
++Controller Rumble	控制器震動
++Off disables controller vibration.	關閉可停用控制器震動。
++Off disables controller vibration. Applies at the next game start.	關閉可停用控制器震動。下次啟動遊戲時生效。
++Nintendo Controls	Nintendo 操作方式
++Swaps Cross with Circle and Square with Triangle on every controller. Menu buttons and button pictures are separate settings.	在所有控制器上交換 Cross 與 Circle、Square 與 Triangle。選單按鍵與按鍵圖片是分開的設定。
++Swaps Cross with Circle and Square with Triangle on every controller. Japanese Menu Buttons and Controller prompts are separate settings. Applies at the next game start.	在所有控制器上交換 Cross 與 Circle、Square 與 Triangle。日式選單按鍵與控制器提示是分開的設定。下次啟動遊戲時生效。
++Skip startup logos and the opening movie and go straight to the title screen	跳過啟動標誌與開場影片，直接前往標題畫面
++Skips startup logos and the opening movie, then starts at the title screen.	跳過啟動標誌與開場影片，然後從標題畫面開始。
++Unlock Gallery	解鎖畫廊
++Unlocks all Gallery content while enabled without changing save progress	啟用時解鎖所有畫廊內容，不改變存檔進度
++Unlocks all Gallery content while enabled without changing save progress.	啟用時解鎖所有畫廊內容，不改變存檔進度。
++Enable Boss Battle	啟用首領挑戰
++Share Boss Battle Statistics	分享首領挑戰統計
++Share Device Diagnostics	分享裝置診斷
++Sends one anonymous report after each game run: Android version, device and SoC model, GPU, graphics driver, RAM size group, display, render resolution, game and app version, frame rate and frame times, memory use, and how the run ended (normal exit, crash, freeze). No account, name, save, log, serial number or other device identifier is sent. Off discards reports not sent yet. Bug reports are separate and always ask first.	每次遊戲結束後傳送一份匿名報告：Android 版本、裝置與 SoC 型號、GPU、圖形驅動程式、RAM 大小群組、顯示器、渲染解析度、遊戲與應用程式版本、幀率與幀時間、記憶體使用量，以及結束方式（正常結束、當機、凍結）。不會傳送帳號、名稱、存檔、記錄檔、序號或其他裝置識別碼。關閉會捨棄尚未傳送的報告。錯誤報告是分開的，且總是會先詢問。
++Sends your Boss Battle results (boss, class, level, difficulty, outcome, fight time and integrity) to the community server, also without Online Play. No save, inventory or name is sent, and these statistics are never shown in public rankings: the Leaderboards come from Online Play. Off discards results not sent yet. Applies at the next game start.	將你的首領挑戰結果（首領、職業、等級、難度、結果、戰鬥時間與完整性）傳送到社群伺服器，即使未開啟線上遊玩也一樣。不會傳送存檔、物品欄或名稱，這些統計也永遠不會顯示在公開排名中：排行榜來自線上遊玩。關閉會捨棄尚未傳送的結果。下次啟動遊戲時生效。
++Not available for this build yet: its executable has not been checked.	此版本尚不支援：其執行檔尚未檢查。
++Adds Boss Battle to the Dragon's Haven Inn menu, after Report adventurers. Fights there never change campaign progress. Online, only the host needs this option; guests with a compatible version join automatically.	在 Dragon's Haven Inn 選單中，於「回報冒險者」之後加入首領挑戰。在那裡的戰鬥永遠不會改變主線進度。線上時只有房主需要此選項；相容版本的訪客會自動加入。
++Adds Boss Battle to the Dragon's Haven Inn menu, after Report adventurers. Applies the next time the Inn menu opens. Fights there never change campaign progress. Online, only the host needs this option; guests with a compatible version join automatically.	在 Dragon's Haven Inn 選單中，於「回報冒險者」之後加入首領挑戰。在下次開啟旅店選單時生效。在那裡的戰鬥永遠不會改變主線進度。線上時只有房主需要此選項；相容版本的訪客會自動加入。
++Adds Boss Battle to the Dragon's Haven Inn menu, after Report adventurers. Applies the next time the Inn menu opens. Fights there never change campaign progress. Online, only the host needs this option.	在 Dragon's Haven Inn 選單中，於「回報冒險者」之後加入首領挑戰。在下次開啟旅店選單時生效。在那裡的戰鬥永遠不會改變主線進度。線上時只有房主需要此選項。
++Boss Battle	首領挑戰
++Character Highlight	角色醒目標示
++View / Back + R3	View / Back + R3
++View / Back + L3	View / Back + L3
++L1 + R3	L1 + R3
++R1 + L3	R1 + L3
++Highlights your locally controlled character on this screen only: the chord on a controller outlines the player it drives, and again turns it off. Never shared online; every session starts with it off.	僅在此螢幕上醒目標示你本機控制的角色：在控制器上按下組合鍵會為它驅動的玩家加上外框，再按一次關閉。永遠不會線上分享；每次工作階段開始時都是關閉的。
++Unlock Labyrinth of Chaos	解鎖混沌迷宮
++Unlock Ultimate + Tower of Mirages	解鎖究極難度 + 幻影之塔
++AI Companion Cooking	AI 夥伴烹飪
++Allow AI-controlled companions to prepare and serve food during cooking camps.	允許 AI 控制的夥伴在烹飪營地準備並上菜。
++Not available for this build yet: its cooking camp has not been checked.	此版本尚不支援：其烹飪營地尚未檢查。
++Opens the Labyrinth of Chaos as soon as the Stables are available. Floors, rewards and progress stay the game's own.	馬廄可用後立即開啟混沌迷宮。樓層、獎勵與進度維持遊戲本身的設定。
++Lets the Temple change the difficulty to Ultimate as soon as the Stables are available. On Ultimate, the Stables lead to the Tower of Mirages. Nothing is marked as cleared. A character on Ultimate stays on it when this is turned Off: change back to Normal at the Temple first.	讓神殿在馬廄可用後立即將難度變更為究極。在究極難度下，馬廄會通往幻影之塔。不會標記任何內容為已通關。關閉此選項時，處於究極難度的角色仍會留在該難度：請先在神殿改回普通。
++Return to tavern	回到酒館
++Attempts	嘗試次數
++Return to Dragon's Haven Inn.	回到 Dragon's Haven Inn。
++Fight this boss with the party prepared in the Inn. Campaign progress does not change.	以在旅店準備好的隊伍挑戰此首領。主線進度不會改變。
++Pending: not yet confirmed in game. The fight, the victory and the return to the Inn still need a full run.	待確認：尚未在遊戲中確認。戰鬥、勝利與回到旅店仍需要完整跑過一次。
++This boss cannot be started now.	現在無法開始此首領戰。
++Boss Battle is not available for this game build.	此遊戲版本不支援首領挑戰。
++Fight All stopped: a safety check failed. The character progression saved so far is kept.	首領挑戰全連戰已停止：安全檢查失敗。至今儲存的角色進度會保留。
++Online Boss Battle is not available yet.	線上首領挑戰尚不支援。
++Boss Battle did not start: the campaign save could not be protected. Try again.	首領挑戰未開始：無法保護主線存檔。請再試一次。
++Boss Battle did not start: the campaign state could not be kept.	首領挑戰未開始：無法保留主線狀態。
++Boss Battle: the game did not start the battle.	首領挑戰：遊戲未開始戰鬥。
++Boss Battle: the game did not enter the boss arena.	首領挑戰：遊戲未進入首領競技場。
++Boss Battle could not put the campaign back. Saving keeps your progress from before the fight; restart the game before playing on.	首領挑戰無法還原主線。儲存會保留你戰鬥前的進度；繼續遊玩前請重新啟動遊戲。
++Japanese Menu Buttons	日式選單按鍵
++Off: %s confirms and %s cancels in menus. On: %s confirms and %s cancels, as in the Japanese release. Combat controls do not change. Applies at the next game start.	關閉：選單中以 %s 確認、%s 取消。開啟：以 %s 確認、%s 取消，如日版一樣。戰鬥操作不變。下次啟動遊戲時生效。
++Swaps Confirm and Cancel in the menus, as in the Japanese release. Combat controls do not change.	如日版一樣交換選單中的確認與取消。戰鬥操作不變。
++Cross	Cross
++Circle	Circle
++Square	Square
++Triangle	Triangle
++60 FPS is the original game rate. 120 and faster draw extra frames between the game's own on supported game builds; game speed and animation timing do not change. 90 shows the last frame again.	60 FPS 是遊戲原始幀率。120 及更快會在支援的遊戲版本上，於遊戲本身的幀之間繪製額外幀；遊戲速度與動畫時機不變。90 會再次顯示最後一幀。
++Borderless Fullscreen fills the monitor. F11 also switches it.	無邊框全螢幕會填滿顯示器。F11 也可切換。
++Enlarges the picture to a bigger window with AMD FidelityFX Super Resolution 1.	以 AMD FidelityFX Super Resolution 1 將畫面放大到更大的視窗。
++How the picture fits a window or display with a different aspect ratio.	畫面如何適應不同長寬比的視窗或顯示器。
++Keyboard bindings, port hotkeys and controller prompts are launcher-only.	鍵盤綁定、移植版熱鍵與控制器提示僅限啟動器。
++Language and Arachnophobia Safe Mode are launcher-only.	語言與蜘蛛恐懼症安全模式僅限啟動器。
++Lets new characters choose whether to begin the tutorial.	讓新角色選擇是否開始教學。
++Offers the game's built-in story skip when creating a new character.	建立新角色時提供遊戲內建的故事跳過。
++Online name, friends and friend requests are managed in the launcher.	線上名稱、好友與好友邀請在啟動器中管理。
++Renderer, render resolution and texture filtering apply after a restart.	渲染器、渲染解析度與材質過濾在重新啟動後生效。
++Auto picks the best renderer and Vulkan version. Vulkan 1.3 is the standard renderer; Vulkan 1.2 and 1.1 are experimental modes for older cards and drivers, can be slower and need specific hardware features. OpenGL is experimental and renders only part of the game.	自動會選擇最佳渲染器與 Vulkan 版本。Vulkan 1.3 是標準渲染器；Vulkan 1.2 與 1.1 是舊顯示卡與驅動程式的實驗模式，可能較慢且需要特定硬體功能。OpenGL 是實驗性的，僅渲染遊戲的一部分。
++Auto picks the best renderer and Vulkan version. Vulkan 1.3 is the standard renderer; Vulkan 1.2 and 1.1 are experimental modes for older cards and drivers, can be slower and need specific hardware features. OpenGL and Direct3D 11 are experimental and render only part of the game.	自動會選擇最佳渲染器與 Vulkan 版本。Vulkan 1.3 是標準渲染器；Vulkan 1.2 與 1.1 是舊顯示卡與驅動程式的實驗模式，可能較慢且需要特定硬體功能。OpenGL 與 Direct3D 11 是實驗性的，僅渲染遊戲的一部分。
++The shape the game renders in. The saved window width follows it.	遊戲渲染的形狀。儲存的視窗寬度會隨之調整。
++SMAA smooths jagged edges on the finished picture, at a small cost in speed.	SMAA 以少量速度代價平滑成品畫面的鋸齒邊緣。
++Sharpens the final picture (AMD RCAS), alone or together with FSR 1 in a bigger window.	銳化最終畫面（AMD RCAS），可單獨使用，或在較大視窗中與 FSR 1 一起使用。
++Sharper textures seen at an angle. Game uses the game's own filtering.	以角度觀看時材質更銳利。遊戲選項使用遊戲本身的過濾。
++Shows the frame rate and frame time in a corner of the game. F2 also switches it for this session.	在遊戲角落顯示幀率與幀時間。F2 也可在本次工作階段切換。
++Shows the frame rate in the window title.	在視窗標題顯示幀率。
++Shows the game's render resolution in the window title.	在視窗標題顯示遊戲的渲染解析度。
++Window size, Monitor and Graphics card are launcher-only: change them before pressing Play.	視窗大小、顯示器與顯示卡僅限啟動器：請在按下遊玩前變更。
++Game files missing	遊戲檔案遺失
++Windows could not start it (error %s).	Windows 無法啟動它（錯誤 %s）。
++No player has that friend code.	沒有玩家使用該好友代碼。
++That is not a valid friend code.	那不是有效的好友代碼。
++Too many friends or pending requests.	好友或待處理邀請過多。
++The online service did not answer. Try again.	線上服務未回應。請再試一次。
++The online service refused the request (%s).	線上服務拒絕了請求（%s）。
++Request sent to %s.	已傳送邀請給 %s。
++%s is now your friend.	%s 現在是你的好友。
++Connected · %s ms	已連線 · %s ms
++UDP endpoint available. Direct peer connectivity will be verified when joining a match	UDP 端點可用。直接對等連線能力將在加入對戰時驗證
++UDP endpoint available on UDP port %s. Direct peer connectivity will be verified when joining a match	UDP 端點在 UDP 連接埠 %s 上可用。直接對等連線能力將在加入對戰時驗證
++UDP endpoint probably available. Direct peer connectivity will be verified when joining a match	UDP 端點可能可用。直接對等連線能力將在加入對戰時驗證
++UDP endpoint probably available on UDP port %s. Direct peer connectivity will be verified when joining a match	UDP 端點可能在 UDP 連接埠 %s 上可用。直接對等連線能力將在加入對戰時驗證
++UDP endpoint available through your router. Direct peer connectivity will be verified when joining a match	UDP 端點可透過你的路由器使用。直接對等連線能力將在加入對戰時驗證
++UDP endpoint available through your router on UDP port %s. Direct peer connectivity will be verified when joining a match	UDP 端點可透過你的路由器在 UDP 連接埠 %s 上使用。直接對等連線能力將在加入對戰時驗證
++May be blocked by your network or firewall.	可能被你的網路或防火牆封鎖。
++May be blocked by your network or firewall on UDP port %s.	可能在 UDP 連接埠 %s 上被你的網路或防火牆封鎖。
++Your router may stop some players from connecting to you on UDP port %s.	你的路由器可能會阻止部分玩家在 UDP 連接埠 %s 上連線到你。
++Cannot open UDP port %s. Another program may already be using it, or network security may be blocking it.	無法開啟 UDP 連接埠 %s。另一個程式可能已在使用它，或網路安全功能可能正在封鎖它。
++Could not start the download.	無法開始下載。
++Could not reach the server. Check your internet connection and try again.	無法連上伺服器。請檢查網路連線後再試一次。
++The server answered %s.	伺服器回應 %s。
++Cancelled.	已取消。
++The server took too long to answer.	伺服器回應時間過長。
++The server sent more data than expected.	伺服器傳送的資料比預期多。
++The download was interrupted.	下載已中斷。
++The download failed. Check your internet connection and try again.	下載失敗。請檢查網路連線後再試一次。
++Cannot write %s.	無法寫入 %s。
++Cannot read the downloaded update.	無法讀取下載的更新。
++The downloaded update is not a valid ZIP archive.	下載的更新不是有效的 ZIP 壓縮檔。
++The downloaded update is too large.	下載的更新過大。
++The update archive is damaged.	更新壓縮檔已損壞。
++The update archive is empty.	更新壓縮檔是空的。
++The update archive is too large when unpacked.	更新壓縮檔解壓縮後過大。
++The update archive holds too many files.	更新壓縮檔包含過多檔案。
++Cannot create the update staging folder.	無法建立更新暫存資料夾。
++Cannot read the update staging folder.	無法讀取更新暫存資料夾。
++Cannot write the update file %s.	無法寫入更新檔案 %s。
++Cannot write the update job.	無法寫入更新工作。
++Could not prepare the program environment.	無法準備程式環境。
++Could not start the program (%s).	無法啟動程式（%s）。
++Automatic updates are only available in the Linux AppImage build.	自動更新僅在 Linux AppImage 版本可用。
++Cannot back up the installed AppImage.	無法備份已安裝的 AppImage。
++Cannot read the installed AppImage.	無法讀取已安裝的 AppImage。
++Cannot replace the installed AppImage.	無法取代已安裝的 AppImage。
++Cannot write the updated AppImage next to the installed one.	無法在已安裝的 AppImage 旁寫入更新後的 AppImage。
++Cannot make the updated AppImage executable.	無法讓更新後的 AppImage 可執行。
++The updated AppImage could not be verified.	無法驗證更新後的 AppImage。
++The downloaded AppImage or the installed AppImage is missing.	下載的 AppImage 或已安裝的 AppImage 遺失。
++Hidden Trophy	隱藏獎盃
++Unlock this trophy to see what it is.	解鎖此獎盃以查看它是什麼。
++All files	所有檔案
++Bug Report	錯誤報告
++Report a problem and send it with one game log.	回報問題並附上一份遊戲記錄檔傳送。
++No personal user data is intentionally included.	不會刻意包含個人使用者資料。
++Before anything is sent, the launcher takes addresses, user and computer names, private folders, passwords, online secrets and other players' details out of the selected log. Automatic filtering cannot promise to catch everything, so open the preview if you want to check what goes out.	在傳送任何內容之前，啟動器會從所選記錄檔中移除位址、使用者與電腦名稱、私人資料夾、密碼、線上密鑰與其他玩家的詳細資料。自動過濾無法保證捕捉到所有內容，因此若想檢查傳送內容，請開啟預覽。
++1. Report the problem	1. 回報問題
++2. Choose one game log	2. 選擇一份遊戲記錄檔
++3. Preview what will be sent	3. 預覽將傳送的內容
++4. Send	4. 傳送
++What were you doing, what went wrong, and does it happen every time?	你當時在做什麼、出了什麼問題、是否每次都會發生？
++No game log is available yet, so a report cannot be sent. Start the game once and try again. With Detailed logging off on the About page, only sessions that crashed keep a log.	尚無可用的遊戲記錄檔，因此無法傳送報告。請先啟動遊戲一次再試。在「關於」頁面關閉詳細記錄時，只有當機的工作階段會保留記錄檔。
++The newest logs of the game, most recent first. Only the one you choose is sent.	遊戲最新的記錄檔，依時間由新到舊排列。只會傳送你選擇的那一份。
++Send this log	傳送這份記錄檔
++Selected log	已選擇的記錄檔
++Last written	最後寫入時間
++Size	大小
++View selected log	檢視已選擇的記錄檔
++Preview	預覽
++Shows exactly what will be sent, after the privacy filter.	顯示套用隱私過濾後實際會傳送的內容。
++Please describe the problem, minimum 10 characters	請描述問題，至少 10 個字元
++There is no game log to send.	沒有可傳送的遊戲記錄檔。
++Current launcher session	目前的啟動器工作階段
++Current session · Launcher + gameplay	目前的工作階段 · 啟動器 + 遊戲過程
++My reports	我的報告
++Only reports sent from this PC are listed here.	這裡只列出從這台 PC 傳送的報告。
++No reports sent from this PC	這台 PC 尚未傳送任何報告
++New	新增
++Investigating	調查中
++Awaiting player test	等待玩家測試
++Did this fix the issue?	這樣有修復問題嗎？
++Yes, fixed	是，已修復
++No, still happening	否，問題仍在發生
++You confirmed that this issue is fixed	你已確認此問題已修復
++The issue is still happening	問題仍在發生
++Please send a new Bug Report so we can receive fresh logs	請傳送新的錯誤報告，以便我們取得最新的記錄檔
++Send a new report	傳送新報告
++Could not reach the online service. Your answer was not sent.	無法連上線上服務。你的回答尚未傳送。
++Your answer could not be sent. Try again later.	你的回答無法傳送。請稍後再試。
++Fixed	已修復
++Cannot reproduce	無法重現
++Duplicate	重複報告
++Not a bug	不是錯誤
++Closed	已關閉
++Fixed in version	已在以下版本修復
++Message from developer	來自開發者的訊息
++Updated	已更新
++Refresh	重新整理
++Checking...	檢查中...
++Could not check for updates. The last known status is shown.	無法檢查更新。顯示的是最後已知的狀態。
++View details	檢視詳細資料
++Close details	關閉詳細資料
++Report ID	報告 ID
++Submitted	已提交
++Status	狀態
++Status updated	狀態已更新
++What was sent	傳送的內容
++Hide report	隱藏報告
++Loading...	載入中...
++This report is no longer available online.	這份報告已無法在線上取得。
++Remove from this PC	從這台 PC 移除
++Removes it from this list only. The report stays with the developer.	只會從此清單中移除。報告仍會保留在開發者那裡。
++Remove this report from this PC?	要從這台 PC 移除這份報告嗎？
++A report has an update	有一份報告有更新
++Its status changed since you last looked.	自你上次查看後，其狀態已變更。
++A report has a new reply	有一份報告有新回覆
++The developer replied to one of your reports.	開發者回覆了你的一份報告。
++New reply	新回覆
++No longer available	已無法取得
++This report was removed from the online service. The last known status is shown.	這份報告已從線上服務移除。顯示的是最後已知的狀態。
++The report was sent, but it could not be added to My reports on this PC.	報告已傳送，但無法加入這台 PC 的「我的報告」。
++Last gameplay	上次遊戲過程
++Gameplay session	遊戲過程工作階段
++Launcher only	僅啟動器
++Open preview	開啟預覽
++Close preview	關閉預覽
++That log could not be read. Choose another one and try again.	無法讀取該記錄檔。請選擇另一份再試一次。
++Send report	傳送報告
++Sends the selected log after the privacy filter is applied.	套用隱私過濾後傳送已選擇的記錄檔。
++Sending...	傳送中...
++Sending your report...	正在傳送你的報告...
++This takes a few seconds.	這需要幾秒鐘。
++Report ID:	報告 ID：
++Report sent successfully	報告傳送成功
++Copy report ID	複製報告 ID
++Report ID copied.	已複製報告 ID。
++Daily report limit reached	已達每日報告上限
++Too many reports were sent recently	最近傳送了太多報告
++Please try again later	請稍後再試
++Cannot reach the online service	無法連上線上服務
++Check your connection and press Send report again; your text is kept.	請檢查你的連線並再次按下「傳送報告」；你的文字會保留。
++The report was not accepted	報告未被接受
++Change the description or choose another log, then send it again.	請修改描述或選擇另一份記錄檔，然後再次傳送。
++The online service could not take the report	線上服務無法接收這份報告
++This is not your fault. Try again in a few minutes; your text is kept.	這不是你的錯。請等幾分鐘再試；你的文字會保留。
++Description	描述
++Launcher version	啟動器版本
++Game build	遊戲版本（build）
++Game version	遊戲版本
++CUSA	CUSA
++Operating system	作業系統
++Log shortened to its end	記錄檔已截短至結尾部分
++Log after privacy filtering	隱私過濾後的記錄檔
++Editor	編輯器
++Save Data	存檔資料
++Character	角色
++Appearance	外觀
++Progression	進度
++Equipment	裝備
++Apply Changes	套用變更
++Unsaved changes	未儲存的變更
++You have unsaved changes. Apply them, discard them, or cancel.	你有未儲存的變更。請套用、捨棄，或取消。
++Select save	選擇存檔
++None	無
++Current	目前
++Modified	修改時間
++Characters	角色
++DATA slot	DATA 欄位
++The three DATA records inside SAVE0.DAT. Gold belongs to the DATA slot, not to a character.	SAVE0.DAT 內的三筆 DATA 記錄。金幣屬於 DATA 欄位，不屬於角色。
++The gold of this DATA slot, up to 99,999,999.	此 DATA 欄位的金幣，上限為 99,999,999。
++Import and Backup	匯入與備份
++Select a Dragon's Crown save	選擇 Dragon's Crown 存檔
++Save files	存檔檔案
++Import rejected	匯入遭拒
++unknown error	未知錯誤
++Import folder	匯入資料夾
++Import folder...	匯入資料夾...
++Select a savedata folder	選擇 savedata 資料夾
++Detected source	偵測到的來源
++Destination	目的地
++Confirm Import	確認匯入
++Select a save first.	請先選擇存檔。
++Import failed	匯入失敗
++Save imported.	存檔已匯入。
++Create backup	建立備份
++Copy this save into the backup folder, dated and never overwritten.	將此存檔複製到備份資料夾，標註日期且永不覆寫。
++Backup created.	備份已建立。
++Could not create the backup.	無法建立備份。
++Open backup folder	開啟備份資料夾
++Backups are stored in the user folder, under save_backups.	備份儲存在 user 資料夾下的 save_backups 中。
++Restore	還原
++No backups yet.	尚無備份。
++Restore backup	還原備份
++Restores a dated backup over the selected save, backing up the current one first.	將標註日期的備份還原至已選擇的存檔，並先備份目前的存檔。
++Choose a backup	選擇備份
++Restore failed	還原失敗
++Backup restored.	備份已還原。
++Select a save and DATA slot first.	請先選擇存檔和 DATA 欄位。
++Selecting a character never writes to the save.	選擇角色絕不會寫入存檔。
++Select a character to edit it. Nothing is written until Apply Changes.	選擇要編輯的角色。在按下「套用變更」前不會寫入任何內容。
++Back to Characters	返回角色清單
++Lv	Lv
++Choose a character	選擇角色
++No character selected.	尚未選擇角色。
++Name	名稱
++Class	職業
++Slot	欄位
++Character Editor	角色編輯器
++The character's name, up to 8 letters.	角色名稱，最多 8 個字母。
++Level	等級
++Skill Points	技能點數
++Skill points available to spend.	可花費的技能點數。
++Gold belongs to this save data	金幣屬於這份存檔資料
++Stats	能力值
++Current HP	目前 HP
++Current hit points; at most the maximum.	目前的生命值；最高為最大值。
++Maximum hit points.	生命值最大值。
++STR (Strength)	STR（力量）
++CON (Constitution)	CON（體質）
++DEX (Dexterity)	DEX（敏捷）
++INT (Intelligence)	INT（智力）
++MGR (Magic Resistance)	MGR（魔法抗性）
++LUC (Luck)	LUC（運氣）
++Could not write the character stats; nothing was applied.	無法寫入角色能力值；未套用任何變更。
++Difficulty	難度
++Difficulty belongs to this character and can be changed here	難度屬於此角色，可在此變更
++Normal	普通
++Hard	困難
++Infernal	地獄
++Ultimate	究極
++Select a character first.	請先選擇角色。
++Owned by	擁有者
++Difficulty, story progress, the Labyrinth of Chaos and the Tower of Mirages are shown as they become proven. Gold is edited under Save; it belongs to the DATA slot.	難度、劇情進度、混沌迷宮與幻影之塔會在確認後顯示。金幣在「存檔」下編輯；它屬於 DATA 欄位。
++Equipment and inventory are read-only in this version. Editing them safely needs the full item-record layout, which is not yet proven.	在此版本中，裝備與物品欄為唯讀。安全地編輯它們需要完整的道具記錄格式，目前尚未確認。
++The changes are not valid and were not saved.	變更無效，未儲存。
++Could not create a backup; the save was not changed.	無法建立備份；存檔未變更。
++Could not write the save; the original was left untouched.	無法寫入存檔；原始存檔保持不變。
++Changes applied.	變更已套用。
++Changes discarded.	變更已捨棄。
++Fighter	戰士
++Amazon	亞馬遜
++Elf	精靈
++Dwarf	矮人
++Wizard	巫師
++Sorceress	女巫
++Discard Changes	捨棄變更
++The Editor has unapplied changes. Use Apply Changes or Discard Changes on the Editor page first.	編輯器有尚未套用的變更。請先在編輯器頁面使用「套用變更」或「捨棄變更」。
++Asset unavailable	素材無法使用
++Reset Part	重設部位
++Hiding it can show areas the game never paints.	隱藏它可能會顯示遊戲從未繪製的區域。
++Some saved looks could not be read; the others were kept. Apply Changes keeps a copy of the old file first.	有些已儲存的外觀無法讀取；其餘已保留。「套用變更」會先保留一份舊檔案的副本。
++Saved looks could not be read. You can still edit; to save, keep a copy of the old file and start new looks.	無法讀取已儲存的外觀。你仍可編輯；若要儲存，請保留舊檔案的副本並開始新的外觀。
++Keep a Copy and Start New	保留副本並重新開始
++A copy of the old looks was kept. Apply Changes saves the new ones.	已保留舊外觀的副本。「套用變更」會儲存新的外觀。
++Could not keep a copy of the old looks; nothing was changed.	無法保留舊外觀的副本；未變更任何內容。
++Saved looks could not be opened, so changes to them cannot be saved now.	無法開啟已儲存的外觀，因此目前無法儲存對它們的變更。
++Saved looks could not be read. Use Keep a Copy and Start New on the Appearance page, then Apply Changes.	無法讀取已儲存的外觀。請在外觀頁面使用「保留副本並重新開始」，然後「套用變更」。
++Saved looks could not be opened, so the changes were not saved.	無法開啟已儲存的外觀，因此變更未儲存。
++This look keeps a costume from another launcher version. Edits here change the original outfit.	此外觀保留了來自其他啟動器版本的服裝。在此編輯會變更原始服裝。
++Armor	鎧甲
++Engraved Trim	雕刻飾邊
++Crest	紋章
++Crest Accent	紋章點綴
++Face	臉部
++Hood	兜帽
++Hood Style	兜帽樣式
++Hood Style is unavailable for this Wizard model.	此巫師模型無法使用兜帽樣式。
++Original	原始
++Horns	角
++Sword	劍
++Shield	盾牌
++Shield Accent	盾牌點綴
++Accent	點綴
++Axe	斧頭
++Bow	弓
++Hammers	鎚子
++Staff	法杖
++Eyes	眼睛
++Bust Lace	胸前蕾絲
++Sleeve Frills	袖口荷葉邊
++Random	隨機
++All Colors Random	全部顏色隨機
++Gives every part a new color; visibility and the base color stay.	為每個部位換上新顏色；可見性與底色保持不變。
++Leather	皮革
++Skin	皮膚
++Boots & Gauntlets	靴子與護手
++Bikini	比基尼
++Hood & Cape	兜帽與披風
++Tunic	束腰外衣
++Collar	衣領
++Shorts	短褲
++Laces & Trim	繫帶與飾邊
++Quiver	箭袋
++Arrows	箭矢
++Boots	靴子
++Accessories	配件
++Beard	鬍鬚
++Cape	披風
++Helmet	頭盔
++Wrist Guards	護腕
++Belt	腰帶
++Dress	洋裝
++Hat	帽子
++Bodice	緊身胸衣
++Eye	眼睛
++Hat Band	帽帶
++Robe	長袍
++Trousers	長褲
++Pendant	墜飾
++Gloves	手套
++Compatible with PS4, PS3 and PS Vita saves.	相容於 PS4、PS3 與 PS Vita 存檔。
++Import a complete save folder.	匯入完整的存檔資料夾。
++Base Color	底色
++Color	顏色
++The native color the custom changes are drawn over.	自訂變更所繪製於其上的原生顏色。
++Selected Part	已選擇的部位
++Click the character, or choose a part here.	點選角色，或在此選擇部位。
++Recolors the part and keeps its painted shading.	重新著色該部位並保留其繪製的陰影。
++Visibility	可見性
++Part Visibility	部位可見性
++Part Color	部位顏色
++Edit Appearance	編輯外觀
++Loading appearance...	正在載入外觀...
++Loading Bug Report...	正在載入錯誤報告...
++Crash detected	偵測到當機
++Ended abnormally	異常結束
++Attach crash report	附加當機報告
++Includes the crash dump to help diagnose the problem. A crash dump may contain process memory used for diagnostics, and it is not filtered like the log.	包含當機傾印檔以協助診斷問題。當機傾印檔可能包含用於診斷的程序記憶體，且不會像記錄檔那樣經過過濾。
++The crash dump of this session cannot be sent, so only the log is.	此工作階段的當機傾印檔無法傳送，因此只傳送記錄檔。
++Crash report	當機報告
++sent as a file, not shown here	以檔案形式傳送，不在此顯示
++Uploading the crash report...	正在上傳當機報告...
++This can take a little longer than the report itself.	這可能比報告本身多花一點時間。
++The crash report was uploaded with it.	當機報告已隨之一起上傳。
++The report was sent, but its crash report could not be uploaded.	報告已傳送，但其當機報告無法上傳。
++Retry crash report upload	重試上傳當機報告
++Loading Editor...	正在載入編輯器...
++Loading Trophies...	正在載入獎盃...
++Installed game	已安裝的遊戲
++save found	找到存檔
++saves found	找到存檔
++Install the game first to edit characters	請先安裝遊戲才能編輯角色
++character	角色
++characters	角色
++No saves found for the installed game	找不到已安裝遊戲的存檔
++This save could not be loaded.	無法載入此存檔。
++Unable to load appearance	無法載入外觀
++Still preparing the character art (%s)...	仍在準備角色圖像（%s）...
++Back to Character Editor	返回角色編輯器
++Reset Custom	重設自訂
++Removes every custom change and shows the base color again.	移除所有自訂變更並再次顯示底色。
++Remove every custom change of this character?	要移除此角色的所有自訂變更嗎？
++Remove changes	移除變更
++Keep changes	保留變更
++Could not write the custom appearance; nothing was applied.	無法寫入自訂外觀；未套用任何變更。
++Hair	頭髮
++Tattoo	刺青
++Feather	羽毛
++bytes	位元組
++Valid	有效
++Missing	缺失
++Different version	不同版本
++Read error	讀取錯誤
++Writes SAVE0.DAT after making a backup.	先備份，再寫入 SAVE0.DAT。
++Restores the saved values.	還原已儲存的值。
++Apply or discard the pending changes first.	請先套用或捨棄待處理的變更。
++No installed game build was found. Install the game first; every title's saves are listed below.	找不到已安裝的遊戲版本。請先安裝遊戲；下方列出所有遊戲的存檔。
++Apply or discard the pending changes to switch build.	請先套用或捨棄待處理的變更，才能切換版本。
++Version	版本
++Prepared image	已準備的映像
++Language archive	語言封存檔
++Executable	執行檔
++No save was found for this build's title. Start the game once, or import a save below.	找不到此版本遊戲的存檔。請先啟動遊戲一次，或在下方匯入存檔。
++Saves of this build's title. SAVEDATA00 is the folder the game keeps SAVE0.DAT in.	此版本遊戲的存檔。SAVEDATA00 是遊戲存放 SAVE0.DAT 的資料夾。
++Save path	存檔路徑
++Savedata folder	Savedata 資料夾
++CRC32	CRC32
++SAVE0.DAT size	SAVE0.DAT 大小
++This save is not valid. Restore a backup or import a save below.	此存檔無效。請還原備份，或在下方匯入存檔。
++DATA Slot	DATA 欄位
++DATA 1 to 3 are the three records inside SAVE0.DAT. They are not the SAVEDATA folders.	DATA 1 至 3 是 SAVE0.DAT 內的三筆記錄，不是 SAVEDATA 資料夾。
++Gold belongs to the DATA slot, not to a character.	金幣屬於 DATA 欄位，不屬於角色。
++Primary character	主要角色
++DATA slots	DATA 欄位
++Invalid appearance value	無效的外觀值
++A character has an invalid appearance value. Pick a color for it, then Apply Changes.	有角色的外觀值無效。請為其選擇顏色，然後套用變更。
++The preview draws the default weapon, not the equipped one.	預覽顯示的是預設武器，不是已裝備的武器。
++Each class is painted in five colors. A color changes hair, skin, clothing and armor together; it is the same color the game's Edit character screen sets.	每個職業都有五種配色。顏色會同時改變頭髮、皮膚、服裝和盔甲；與遊戲內「編輯角色」畫面設定的顏色相同。
++Character art unavailable	無法取得角色圖像
++Saves	存檔
++Your SAVE0.DAT files: overview, backups, export, import and restore.	你的 SAVE0.DAT 檔案：總覽、備份、匯出、匯入與還原。
++Characters, appearance and inventory.	角色、外觀與物品欄。
++Loading saves...	正在載入存檔...
++Selected save	已選擇的存檔
++No saves found	找不到存檔
++Play the game once and save, then come back. Saves are kept in the user folder's savedata folder.	請先遊玩一次並存檔，再回來。存檔存放在 user 資料夾的 savedata 資料夾中。
++Valid save	有效的存檔
++This save cannot be used	此存檔無法使用
++It is shown for reference only: nothing on this page will back it up or replace it.	僅供參考顯示：此頁面不會備份或取代它。
++This save belongs to the installed game.	此存檔屬於已安裝的遊戲。
++Overview	總覽
++Save folder	存檔資料夾
++CRC	CRC
++File size	檔案大小
++Invalid	無效
++Unreadable	無法讀取
++Invalid: wrong file size	無效：檔案大小錯誤
++Invalid: not a Dragon's Crown save	無效：不是 Dragon's Crown 存檔
++Corrupt: CRC mismatch	損壞：CRC 不符
++Not checked	未檢查
++DATA Slots	DATA 欄位
++Empty	空的
++The Editor edits the saves of the installed game.	編輯器編輯的是已安裝遊戲的存檔。
++Save Management	存檔管理
++Copies this SAVE0.DAT into the backup folder. The save is not changed.	將此 SAVE0.DAT 複製到備份資料夾。存檔本身不會改變。
++Backups	備份
++Where the backups of every save are kept.	所有存檔備份存放的位置。
++Folder containing SAVE0.DAT...	包含 SAVE0.DAT 的資料夾...
++No save is selected.	未選擇存檔。
++The game is starting. Saves cannot be changed now.	遊戲正在啟動，現在無法變更存檔。
++This save is not valid, so it cannot be backed up, exported or replaced from here.	此存檔無效，因此無法從這裡備份、匯出或取代。
++The Editor has unapplied changes. Apply or discard them on the Editor page before you import or restore a save.	編輯器有尚未套用的變更。請先在編輯器頁面套用或捨棄，再匯入或還原存檔。
++Choose an existing folder.	請選擇現有的資料夾。
++That is the selected save itself. Choose another folder.	那就是已選擇的存檔本身。請選擇其他資料夾。
++Exporting into the launcher's savedata folder would replace a save without a backup. Use Import instead.	匯出到啟動器的 savedata 資料夾會在沒有備份的情況下取代存檔。請改用匯入。
++That folder holds a folder named SAVE0.DAT. Choose another folder.	該資料夾中有名為 SAVE0.DAT 的資料夾。請選擇其他資料夾。
++Save exported.	存檔已匯出。
++Could not export the save.	無法匯出存檔。
++This save cannot be imported.	此存檔無法匯入。
++The chosen folder already has a SAVE0.DAT. Replace it with a copy of this save?	所選資料夾已有 SAVE0.DAT。要用此存檔的副本取代它嗎？
++Replace existing file	取代現有檔案
++The file in the chosen folder is replaced; the selected save is not changed.	所選資料夾中的檔案會被取代；已選擇的存檔不會改變。
++Replace file...	取代檔案...
++Cancel export	取消匯出
++Source	來源
++Replaces	取代
++Backup	備份
++Replace the selected save with the imported SAVE0.DAT?	要用匯入的 SAVE0.DAT 取代已選擇的存檔嗎？
++The selected save is backed up first.	會先備份已選擇的存檔。
++Replace the selected save	取代已選擇的存檔
++Import and replace...	匯入並取代...
++Import	匯入
++Save imported. The previous save was backed up.	存檔已匯入。先前的存檔已備份。
++Import failed.	匯入失敗。
++the source is the selected save itself	來源就是已選擇的存檔本身
++the source is identical to the selected save	來源與已選擇的存檔完全相同
++the selected save is no longer valid	已選擇的存檔已不再有效
++the selected save changed on disk since it was loaded	已選擇的存檔自載入後已在磁碟上變更
++the import was planned for another save	匯入是為其他存檔規劃的
++the import was not inspected successfully	匯入未成功檢查
++could not back up the destination save before importing	匯入前無法備份目標存檔
++the imported save did not read back identically	匯入的存檔讀回後並不完全相同
++could not write the temporary copy	無法寫入暫存副本
++temporary copy did not reopen identically	暫存副本重新開啟後並不完全相同
++write refused: %s	寫入被拒絕：%s
++could not replace the save: %s	無法取代存檔：%s
++reopened save failed validation: %s	重新開啟的存檔未通過驗證：%s
++unexpected size %s	大小不如預期 %s
++missing DCSD magic	缺少 DCSD magic
++CRC mismatch: %s	CRC 不符：%s
++Cancel import	取消匯入
++Replace the selected save with this backup?	要用此備份取代已選擇的存檔嗎？
++Restore...	還原...
++Backup restored. The previous save was backed up.	備份已還原。先前的存檔已備份。
++Restore failed; the selected save was not changed.	還原失敗；已選擇的存檔未變更。
++Details	詳細資訊
++File	檔案
++Backup folder	備份資料夾
++Choose the folder to export SAVE0.DAT to	選擇要匯出 SAVE0.DAT 的資料夾
++Choose the folder holding SAVE0.DAT	選擇包含 SAVE0.DAT 的資料夾
++Open the folder, then select it. Controller: D-pad to move, A to open, B to cancel.	開啟資料夾，然後選擇它。控制器：方向鍵移動，A 開啟，B 取消。
++The save changed on disk since the Editor loaded it, so the changes were not written. The Editor reloaded the save.	存檔自編輯器載入後已在磁碟上變更，因此未寫入變更。編輯器已重新載入存檔。
++No installed game	未安裝遊戲
++Install the game on the Play page. The Saves page manages the saves of the installed game.	請在遊玩頁面安裝遊戲。存檔頁面管理已安裝遊戲的存檔。
++The save folders of the installed game. Choosing one never changes it.	已安裝遊戲的存檔資料夾。選擇資料夾不會變更它。
++SAVE0.DAT file	SAVE0.DAT 檔案
++Folder	資料夾
++ZIP archive	ZIP 封存檔
++RAR archive	RAR 封存檔
++Source type	來源類型
++Format	格式
++SAVE0.DAT	SAVE0.DAT
++Yes	是
++No	否
++Dismiss	關閉
++PS Vita saves have not been verified with Dragon's Crown Pro. The file passes the Pro checks, but the game may not read it as expected.	PS Vita 存檔尚未與 Dragon's Crown Pro 驗證。檔案通過 Pro 的檢查，但遊戲可能無法如預期讀取。
++SAVE0.DAT or ZIP archive...	SAVE0.DAT 或 ZIP 封存檔...
++The character's level. Press Enter to confirm a typed value.	角色等級。按 Enter 確認輸入的值。
++A character has an invalid appearance value. Fix it on the Editor page first.	有角色的外觀值無效。請先在編輯器頁面修正。
++The source could not be read.	無法讀取來源。
++The file is too large to be a Dragon's Crown save.	檔案太大，不可能是 Dragon's Crown 存檔。
++No SAVE0.DAT was found.	找不到 SAVE0.DAT。
++More than one different SAVE0.DAT was found. Choose the folder or archive of a single save.	找到多個不同的 SAVE0.DAT。請選擇單一存檔的資料夾或封存檔。
++RAR archives are not opened by the launcher. Extract it first, then import the extracted folder.	啟動器不開啟 RAR 封存檔。請先解壓縮，再匯入解壓縮後的資料夾。
++The archive could not be read as a ZIP file.	無法將封存檔讀取為 ZIP 檔案。
++The archive has an unsafe file path and was not opened.	封存檔有不安全的檔案路徑，未開啟。
++The archive is too large, or holds too many files, to be a single save.	封存檔太大，或包含太多檔案，不可能是單一存檔。
++The archive is password protected.	封存檔受密碼保護。
++This PS Vita save is still encrypted. Export a decrypted SAVE0.DAT first.	此 PS Vita 存檔仍加密。請先匯出已解密的 SAVE0.DAT。
++This is not a valid Dragon's Crown Pro SAVE0.DAT.	這不是有效的 Dragon's Crown Pro SAVE0.DAT。
++PS3 layout, big-endian	PS3 格式，大端序
++PS Vita container, encrypted	PS Vita 容器，加密
++Not a Dragon's Crown Pro save	不是 Dragon's Crown Pro 存檔
++Dragon's Crown Pro layout	Dragon's Crown Pro 格式
++Supported	支援
++Not supported	不支援
++SAVE0.DAT did not pass PS3 plaintext validation. If it is encrypted, include its matching PARAM.PFD. A valid decrypted save can be imported without it.	SAVE0.DAT 未通過 PS3 明文驗證。如果它已加密，請附上對應的 PARAM.PFD。有效的已解密存檔可單獨匯入。
++PARAM.PFD could not be read as the description of a Dragon's Crown PS3 save.	無法將 PARAM.PFD 讀取為 Dragon's Crown PS3 存檔的描述。
++Decryption requires a supported Dragon's Crown PS3 save directory name.	解密需要支援的 Dragon's Crown PS3 存檔目錄名稱。
++SAVE0.DAT failed the integrity check against PARAM.PFD. Check that the two files come from the same unmodified save.	SAVE0.DAT 對 PARAM.PFD 的完整性檢查失敗。請確認兩個檔案來自同一份未修改的存檔。
++SAVE0.DAT decryption could not be completed.	無法完成 SAVE0.DAT 解密。
++SAVE0.DAT has an unexpected size for a Dragon's Crown PS3 save.	SAVE0.DAT 的大小不符合 Dragon's Crown PS3 存檔的預期。
++The PS3 plaintext checksum in SAVE0.DAT is invalid.	SAVE0.DAT 中的 PS3 明文檢查碼無效。
++SAVE0.DAT is missing the expected Dragon's Crown PS3 plaintext header.	SAVE0.DAT 缺少預期的 Dragon's Crown PS3 明文標頭。
++SAVE0.DAT could not be identified as a supported Dragon's Crown PS3 save.	無法將 SAVE0.DAT 識別為支援的 Dragon's Crown PS3 存檔。
++PARAM.PFD is not a PS3 protected-file database	PARAM.PFD 不是 PS3 受保護檔案資料庫
++PARAM.PFD has a version this launcher does not read	PARAM.PFD 的版本是此啟動器不讀取的
++PARAM.PFD is truncated	PARAM.PFD 已截斷
++PARAM.PFD does not list SAVE0.DAT	PARAM.PFD 未列出 SAVE0.DAT
++PARAM.PFD has an invalid entry for SAVE0.DAT	PARAM.PFD 中 SAVE0.DAT 的項目無效
++SAVE0.DAT does not have the size PARAM.PFD records	SAVE0.DAT 的大小與 PARAM.PFD 記錄的不符
++PS3 layout, big-endian (decrypted)	PS3 格式，大端序（已解密）
++Unsupported PS3 save layout. Supported layout versions: 36 and 38.	不支援的 PS3 存檔格式。支援的格式版本：36 和 38。
++detected layout version %s	偵測到格式版本 %s
++layout version %s with an unexpected header	格式版本 %s，標頭不如預期
++layout version %s with an unexpected save structure	格式版本 %s，存檔結構不如預期
++The converted save failed Dragon's Crown Pro validation.	轉換後的存檔未通過 Dragon's Crown Pro 驗證。
++Export PS4 save	匯出 PS4 存檔
++Export PS4 save...	匯出 PS4 存檔...
++Copies this Dragon's Crown Pro SAVE0.DAT, byte for byte, into a folder you choose.	將此 Dragon's Crown Pro SAVE0.DAT 逐位元組複製到你選擇的資料夾。
++Import PS4 save	匯入 PS4 存檔
++Import PS4 save...	匯入 PS4 存檔...
++Replaces this save with a Dragon's Crown Pro SAVE0.DAT, a folder holding one, or a ZIP of it, after a confirmation. This save is backed up first.	確認後，用 Dragon's Crown Pro SAVE0.DAT、包含它的資料夾，或其 ZIP 取代此存檔。會先備份此存檔。
++Import PS3 save	匯入 PS3 存檔
++Import PS3 save...	匯入 PS3 存檔...
++Converts a valid Dragon's Crown PS3 save with a supported layout, including decrypted saves from RPCS3. Encrypted saves require their matching PARAM.PFD. A valid decrypted SAVE0.DAT can be imported on its own. Your current save is backed up before replacement.	轉換支援格式的有效 Dragon's Crown PS3 存檔，包括 RPCS3 的已解密存檔。加密存檔需要對應的 PARAM.PFD。有效的已解密 SAVE0.DAT 可單獨匯入。取代前會先備份你目前的存檔。
++Source encryption	來源加密
++Decrypted using PARAM.PFD	使用 PARAM.PFD 解密
++Already decrypted. PARAM.PFD is optional.	已解密。PARAM.PFD 為選用。
++The selected save was left unchanged.	已選擇的存檔保持不變。
++Replace the selected save with the converted PS3 save?	要用轉換後的 PS3 存檔取代已選擇的存檔嗎？
++This is a PS3 save. Use Import PS3 save.	這是 PS3 存檔。請使用「匯入 PS3 存檔」。
++This is a Dragon's Crown Pro save. Use Import PS4 save.	這是 Dragon's Crown Pro 存檔。請使用「匯入 PS4 存檔」。
++This is a PS Vita save, not a PS3 save. Use Import PS4 save.	這是 PS Vita 存檔，不是 PS3 存檔。請使用「匯入 PS4 存檔」。
++Open Editor	開啟編輯器
++Names, levels, skill points, HP and appearance are edited on the Editor page.	名稱、等級、技能點數、HP 和外觀在編輯器頁面編輯。
++Choose the PS3 save folder containing SAVE0.DAT	選擇包含 SAVE0.DAT 的 PS3 存檔資料夾
++For an encrypted save, keep the matching PARAM.PFD in the same folder as SAVE0.DAT.	加密存檔請將對應的 PARAM.PFD 與 SAVE0.DAT 放在同一資料夾。
++Choose a SAVE0.DAT or an archive of a PS4 save	選擇 SAVE0.DAT 或 PS4 存檔的封存檔
++Choose a PS3 save ZIP or decrypted SAVE0.DAT	選擇 PS3 存檔 ZIP 或已解密的 SAVE0.DAT
++Save status	存檔狀態
++Your current save will be backed up before it is replaced	目前的存檔會在取代前先備份
++backup	備份
++backups	備份
++Delete...	刪除...
++Delete backup	刪除備份
++This permanently deletes this backup	這會永久刪除此備份
++Delete failed	刪除失敗
++Backup deleted.	備份已刪除。
++Max HP	最大 HP
++Edit Inventory	編輯物品欄
++Inventory Editor	物品欄編輯器
++Attack, durability, required level and the modifier values can be changed. Nothing is written until Apply Changes.	可變更攻擊力、耐久度、所需等級和修正值。套用變更前不會寫入任何內容。
++Item names are unavailable because the game files could not be read.	由於無法讀取遊戲檔案，無法取得物品名稱。
++Weapon	武器
++Accessory	飾品
++Item	物品
++Items	物品
++Items are shown as the game names them; the editor does not change them.	物品以遊戲命名顯示；編輯器不會變更它們。
++Other	其他
++Shared storage	共用儲藏
++Not understood	未理解
++Select an item to see its details.	選擇物品以查看詳細資訊。
++Shared by every character in this DATA slot.	此 DATA 欄位的所有角色共用。
++This item is not understood by the editor and is kept unchanged.	編輯器不理解此物品，將保持不變。
++Durability	耐久度
++All	全部
++Attack min	攻擊下限
++Attack max	攻擊上限
++Rank	階級
++Loading inventory...	正在載入物品欄...
++This character and DATA slot have no items.	此角色和 DATA 欄位沒有物品。
++Required level	所需等級
++Modifiers	修正項目
++This item has no modifiers.	此物品沒有修正項目。
++Name will change to	名稱將變更為
++Changing modifier values can also change the item's generated name.	變更修正值也可能改變物品的生成名稱。
++Finish or correct the number you are typing before applying.	請在套用前完成或修正你正在輸入的數字。
++The editor values and the item are out of sync; nothing was saved.	編輯器值與物品不同步；未儲存任何內容。
++Game limit:	遊戲上限：
++Max durability exceeds the limit the game keeps.	最大耐久度超過遊戲保留的上限。
++Required level is invalid.	所需等級無效。
++Modifier value is outside the supported range.	修正值超出支援範圍。
++This item cannot be changed.	此物品無法變更。
++An inventory change is not valid and was not saved.	有物品欄變更無效，未儲存。
++Unknown item %s	未知物品 %s
++Unknown modifier %s	未知修正項目 %s
++Special item (%s)	特殊物品 (%s)
++Show	顯示
++Save archive (ZIP, RAR)	存檔封存檔 (ZIP, RAR)
++All regions	所有地區
++Backup file	備份檔案
++Backup information	備份資訊
++Backup time	備份時間
++Choose a backup to import	選擇要匯入的備份
++Choose the file. Controller: D-pad to move, A to choose, B to cancel.	選擇檔案。控制器：方向鍵移動，A 選擇，B 取消。
++Current save	目前的存檔
++Dragon's Crown save (.DAT)	Dragon's Crown 存檔 (.DAT)
++Dragon's Crown save or archive (.DAT, ZIP)	Dragon's Crown 存檔或封存檔 (.DAT, ZIP)
++From	來自
++Import backup	匯入備份
++Import backup...	匯入備份...
++Import...	匯入...
++Missing (identified by its content)	缺少（以其內容識別）
++No backup information	無備份資訊
++No backups match this filter.	沒有備份符合此篩選。
++No backups of this save yet.	此存檔尚無備份。
++No backups yet. The launcher also makes one before every change it writes.	尚無備份。啟動器也會在每次寫入變更前建立一份。
++No matching files or folders here.	這裡沒有符合的檔案或資料夾。
++Present	存在
++Region	地區
++Restore a backup from any supported region.	還原任何支援地區的備份。
++Save backup (.DAT)	存檔備份 (.DAT)
++Showing {shown} of {total} backups	顯示 {shown} / {total} 份備份
++The selected save is backed up first. The backup itself is not changed.	會先備份已選擇的存檔。備份本身不會改變。
++There is no SAVE0.DAT here, but there are several .DAT files. Choose the one file to import instead.	這裡沒有 SAVE0.DAT，但有數個 .DAT 檔案。請改選要匯入的那一個檔案。
++This backup is not a single save file.	此備份不是單一存檔檔案。
++This save	此存檔
++Title ID	Title ID
++Unknown region	未知地區
++Unreadable (identified by its content)	無法讀取（以其內容識別）
++Unreadable backup information	無法讀取的備份資訊
++Japan	日本
++Europe	歐洲
++Asia	亞洲
++Asia/Hong Kong	亞洲／香港
++Korea	韓國
++The current HP cannot be higher than the maximum HP.	目前 HP 不能高於最大 HP。
++Max durability	最大耐久度
++Category	類別
++Weapons / Shields	武器／盾牌
++Search items...	搜尋物品...
++Search	搜尋
++Sort	排序
++Equipment level	裝備等級
++Bag	背包
++This category has no items.	此類別沒有物品。
++No items match the search.	沒有物品符合搜尋。
++Home	首頁
++Dragon's Crown Pro PC in numbers	Dragon's Crown Pro PC 數字一覽
++THE KINGDOM SO FAR	王國至今
++RIGHT NOW	現在
++LAST 30 DAYS	過去 30 天
++Players online now	目前線上玩家
++Players playing online	正在線上遊玩的玩家
++Open online games	開啟中的線上遊戲
++Peak players today	今日玩家高峰
++TODAY	今日
++Online sessions today	今日線上工作階段
++Online games created today	今日建立的線上遊戲
++Players joined today	今日加入的玩家
++Multiplayer sessions	多人連線場次
++Online sessions since launch	自推出以來的線上場次
++Players since launch	自推出以來的玩家
++MOST PLAYED CLASSES	最常使用的職業
++ONLINE LOBBY	線上大廳
++INSTALL GAME	安裝遊戲
++MANAGE GAME	管理遊戲
++Live statistics unavailable	即時統計資料無法使用
++Downloads come from GitHub releases. Multiplayer numbers are anonymous aggregate statistics from the online service.	下載數來自 GitHub 發布版本。多人連線數字是來自線上服務的匿名彙總統計。
++Could not record the characters' integrity; nothing was applied.	無法記錄角色的完整性；未套用任何變更。
++Shared resources	共享資源
++Leaderboard eligibility is tracked per character. Gold Held has its own eligibility.	排行榜資格依角色個別追蹤。持有金幣有其自己的資格。
++This online service accepts only characters never used with gameplay cheats or gameplay Editor changes (the Inventory Editor and the Character Editor's level, HP, gold, skill points, attributes and difficulty). The Saves page shows each character's integrity.	此線上服務只接受從未使用遊戲玩法作弊或遊戲玩法編輯器變更（物品欄編輯器，以及角色編輯器的等級、HP、金幣、技能點數、屬性與難度）的角色。存檔頁面會顯示每個角色的完整性。
++This online service accepts only characters whose integrity is known, and it could not be read for the characters in play. The Saves page shows each character's integrity.	此線上服務只接受完整性已知的角色，而無法讀取遊玩中角色的完整性。存檔頁面會顯示每個角色的完整性。
++This online service accepts only clean characters.	此線上服務只接受乾淨的角色。
++Gameplay cheats or gameplay Editor changes were used with the characters in play.	遊玩中的角色曾使用遊戲玩法作弊或遊戲玩法編輯器變更。
++This game could not report the integrity of the characters in play.	此遊戲無法回報遊玩中角色的完整性。
++Changes apply at once. The Trophy Key and the trophy list are on the launcher's Trophies page.	變更會立即套用。獎盃金鑰與獎盃清單位於啟動器的獎盃頁面。
++Trophy Notifications	獎盃通知
++Notification Position	通知位置
++Notification Duration	通知持續時間
++Notification Size	通知大小
++Notification Sound	通知音效
++Notification Volume	通知音量
++Shows a notification with the trophy's icon, name and grade when you earn one.	獲得獎盃時，顯示附有獎盃圖示、名稱與等級的通知。
++Shows a notification with the trophy's icon, name and grade while you play, when you earn one.	遊玩時獲得獎盃時，顯示附有獎盃圖示、名稱與等級的通知。
++The corner or edge of the screen where trophy notifications appear.	獎盃通知出現在螢幕的哪個角落或邊緣。
++How long each trophy notification stays on screen, including its animation.	每個獎盃通知停留在螢幕上的時間，包含其動畫。
++How long each notification stays on screen, including its animation.	每個通知停留在螢幕上的時間，包含其動畫。
++The size of trophy notifications.	獎盃通知的大小。
++Plays a short chime when a trophy notification appears.	獎盃通知出現時播放一聲短鈴聲。
++The chime's volume, separate from the game's own volume.	鈴聲的音量，與遊戲本身的音量分開。
++Test Trophy Notification	測試獎盃通知
++Shows a sample notification and its sound. Left and right choose the grade; %s shows it. Nothing is unlocked or saved.	顯示範例通知及其音效。左右可選擇等級；%s 顯示通知。不會解鎖或儲存任何內容。
++Test notification shown.	已顯示測試通知。
++Trophy Notifications are Off.	獎盃通知已關閉。
++All Four	全部四個
++Top Right	右上
++Top Left	左上
++Top Center	上方中央
++Bottom Right	右下
++Bottom Left	左下
++Bottom Center	下方中央
++Preview Notification	預覽通知
++Shows a sample notification and its sound here. Nothing is unlocked or saved, and trophy progress is never read.	在此顯示範例通知及其音效。不會解鎖或儲存任何內容，也絕不會讀取獎盃進度。
++Restore Defaults	還原預設值
++Puts the trophy notification settings back to their defaults.	將獎盃通知設定還原為預設值。
++Put the trophy notification settings back to their defaults?	要將獎盃通知設定還原為預設值嗎？
++Trophy notification settings restored.	獎盃通知設定已還原。
++Trophy earned!	獲得獎盃！
++Bronze Trophy (Preview)	銅獎盃（預覽）
++Silver Trophy (Preview)	銀獎盃（預覽）
++Gold Trophy (Preview)	金獎盃（預覽）
++Platinum Trophy (Preview)	白金獎盃（預覽）
++Leaderboards	排行榜
++Compete with adventurers around the world	與世界各地的冒險者一較高下
++Clean Play Only	僅限乾淨遊玩
++Leaderboards are part of Online Play	排行榜是線上遊玩的一部分
++Go to Online	前往線上
++Cannot reach the online service right now.	目前無法連線至線上服務。
++This online service does not offer Leaderboards yet.	此線上服務尚未提供排行榜。
++Boss Battle Parties	首領挑戰隊伍
++Bosses Defeated	已擊敗的首領
++Ranked Players	已排名玩家
++Fight All	挑戰全部
++Community	社群
++My Records	我的紀錄
++Most Bosses Defeated	擊敗最多首領
++Fastest Boss Kill	最快擊殺首領
++Boss Mastery	首領精通
++Fastest Clear	最快通關
++Most Clears	最多通關次數
++Best Progress	最佳進度
++Period	期間
++Play Mode	遊玩模式
++Scope	範圍
++Boss	首領
++This Week	本週
++This Month	本月
++All Time	歷來
++All Classes	所有職業
++All Difficulties	所有難度
++All Modes	所有模式
++All Bosses	所有首領
++Solo	單人
++Solo with NPCs	單人與 NPC
++Local Co-op	本機合作
++Online Co-op	線上合作
++Global	全球
++Harpy	鷹身女妖
++Wyvern	雙足飛龍
++Doom Beetle	死亡甲蟲
++Golem	魔像
++Gazer	眼魔
++Pirates	海盜
++Minotaur	牛頭人
++Vampire	吸血鬼
++Warlock	術士
++Medusa	美杜莎
++Wraith	幽魂
++Killer Rabbit	殺手兔
++Kraken	克拉肯
++Cyclops	獨眼巨人
++Chimera	奇美拉
++Gargoyle Gate	石像鬼之門
++Red Dragon	紅龍
++Arch Demon	大惡魔
++Ancient Dragon	遠古之龍
++Demon Lord	魔王
++Player	玩家
++Wins	勝場
++Time	時間
++Date	日期
++Progress	進度
++Clears	通關次數
++The online service did not answer.	線上服務沒有回應。
++Retry	重試
++%s ranked players	%s 名已排名玩家
++Players Online	線上玩家
++Players in Boss Battle	首領挑戰中的玩家
++Most Defeated Bosses	最常被擊敗的首領
++Most Played Classes	最常使用的職業
++No data yet.	尚無資料。
++attempts	嘗試次數
++wins	勝場
++Online Name	線上名稱
++Character Integrity	角色完整性
++Best Boss Time	最佳首領時間
++Local Records	本機紀錄
++Local Best	本機最佳
++Ranked Best	排名最佳
++Trophy Collection	獎盃收藏
++The trophy list is not available: see the Trophies page.	獎盃清單無法使用：請參閱獎盃頁面。
++View Trophies	查看獎盃
++Clean	乾淨
++Ineligible Party Member	不符合資格的隊伍成員
++Unsupported Game Version	不支援的遊戲版本
++Time not ranked: Native High Refresh Rate timing is not verified yet	時間未排名：原生高更新率計時尚未驗證
++%s matches	%s 筆符合
++%s result(s) waiting for the other players of the fight.	%s 筆結果正在等待該場戰鬥的其他玩家。
++Trying again in %s s	%s 秒後重試
++Share of players with a synced collection, since %s	自 %s 起，已同步收藏的玩家比例
++Trophy %s	獎盃 %s
++All 20 Bosses Clears	全部 20 名首領通關次數
++All 20 Bosses: Best Progress	全部 20 名首領：最佳進度
++All 20 Bosses: Fastest Clear	全部 20 名首領：最快通關
++All 20 Bosses: Most Clears	全部 20 名首領：最多通關次數
++All 20 bosses in one run (the game's Fight All), fastest combat time.	在一輪中擊敗全部 20 名首領（遊戲的挑戰全部），最快戰鬥時間。
++Average Completion	平均完成率
++Best time against one boss, at one difficulty and play mode.	在單一難度與遊玩模式下，對戰單一名首領的最佳時間。
++Boss Battle Difficulties	首領挑戰難度
++Boss Battle figures come from shared statistics, cheats included; ranked counts are clean only.	首領挑戰數據來自共享統計，包含作弊；排名計數僅限乾淨遊玩。
++Boss Wins	首領勝場
++Clean Boss Battle wins.	乾淨的首領挑戰勝場。
++Clean Trophy Unlocks	乾淨遊玩獎盃解鎖
++Clear search	清除搜尋
++Competitive Leaderboards show eligible results earned with clean characters. Gold Held uses shared resources' eligibility.	競技排行榜顯示以乾淨角色取得的符合資格結果。持有金幣使用共享資源的資格。
++Completion	完成率
++Connection failed	連線失敗
++Different bosses defeated, out of 20.	已擊敗的不同首領，總共 20 名。
++Each player's shared trophy collection, older trophies included. Not proof of clean play.	每位玩家的共享獎盃收藏，包含較舊的獎盃。不能證明乾淨遊玩。
++Enable Leaderboard Participation to compete and view global rankings	啟用排行榜參與以競賽並查看全球排名
++Enable Participation	啟用參與
++Every result on this PC, cheats included. Only eligible results rank.	此電腦上的每個結果，包含作弊。只有符合資格的結果才會排名。
++Highest Level	最高等級
++Leaderboard Participation	排行榜參與
++Leaderboard participation is disabled	排行榜參與已停用
++Most Earned Trophies	最常獲得的獎盃
++Most bosses defeated in one run (Fight All).	在一輪中擊敗最多首領（挑戰全部）。
++New trophies earned with clean play.	以乾淨遊玩獲得的新獎盃。
++No player matches this search.	沒有玩家符合此搜尋。
++No ranked players yet.	尚無已排名玩家。
++Clear a stage with Online Play on and a clean character to set the first record.	開啟線上遊玩並以乾淨角色通關一個關卡，以建立第一筆紀錄。
++Defeat a boss in Boss Battle with Online Play on and a clean character to set the first record.	開啟線上遊玩並以乾淨角色在首領挑戰中擊敗一名首領，以建立第一筆紀錄。
++Unlock a trophy with Online Play on and a clean character to set the first record.	開啟線上遊玩並以乾淨角色解鎖一座獎盃，以建立第一筆紀錄。
++Trophy collections appear here once they are synced with Online Play on.	開啟線上遊玩並同步後，獎盃收藏會顯示在此。
++None of your friends is ranked here yet.	你的好友尚無人在此排名。
++Results not ranked:	未排名的結果：
++On: your Online name, eligible results including combat statistics, and trophy collection appear in the public Leaderboards, and you can see them. Off: you are removed from every public board and cannot view them; your records are kept for when you turn it on again.	開啟：你的線上名稱、符合資格的結果（包含戰鬥統計）與獎盃收藏會出現在公開排行榜中，你也可以查看它們。關閉：你會從每個公開排行榜中移除且無法查看；你的紀錄會保留，待你再次開啟時使用。
++Online Play is off	線上遊玩已關閉
++Online Play is required to participate in the Leaderboards	參與排行榜需要線上遊玩
++Platinum Players	白金玩家
++Players	玩家
++Ranked Boss Wins	已排名首領勝場
++Rarest Trophies	最稀有獎盃
++Runs that defeated all 20 bosses (Fight All).	擊敗全部 20 名首領的輪次（挑戰全部）。
++Search player	搜尋玩家
++Server unavailable	伺服器無法使用
++Shared collections, older trophies included	共享收藏，包含較舊的獎盃
++Stages Cleared	已通關關卡
++Stages Played	已遊玩關卡
++Stages won: the game's own stage clear, not a loss or a stage left.	獲勝的關卡：遊戲本身的關卡通關，而非落敗或離開關卡。
++Every stage that reached its end: won, lost or left.	每個達到結尾的關卡：獲勝、落敗或離開。
++The character's level at a clean stage end.	角色在乾淨關卡結尾時的等級。
++The installed game's trophy list is needed	需要已安裝遊戲的獎盃清單
++The online service cannot be reached right now.	目前無法連線至線上服務。
++This online service needs an update for this tab.	此線上服務需要更新才能使用此分頁。
++Too many requests	請求過多
++Top 10 Most Earned Trophies	最常獲得獎盃前 10 名
++Top Trophies	頂尖獎盃
++Top Trophy Hunters	頂尖獎盃獵人
++Total	總計
++Trophies Shared	已共享獎盃
++Trophy Hunters	獎盃獵人
++Trying again...	正在重試…
++Unsupported server version	不支援的伺服器版本
++Update failed. Showing the last data.	更新失敗。顯示上次的資料。
++Updating...	正在更新…
++With Leaderboard Participation on, your Online Name, eligible results (stages, level, classes, Boss Battle and combat statistics and other competitive results), your characters' names, classes and levels, your Gold Held and your trophy collection appear in public Leaderboards. Results from before you confirm are never published.	開啟排行榜參與後，你的線上名稱、符合資格的結果（關卡、等級、職業、首領挑戰與戰鬥統計及其他競技結果）、你的角色名稱、職業與等級、你的持有金幣與你的獎盃收藏會出現在公開排行榜中。你確認之前的結果絕不會公開。
++Combat	戰鬥
++Combat Statistics	戰鬥統計
++HP lost to hits in every stage played solo, in local co-op or online.	在單人、本機合作或線上遊玩的每個關卡中，因受擊損失的 HP。
++Combat statistics appear when an adventure with a clean character ends, whether the stage was cleared or not.	當乾淨角色的冒險結束時，無論關卡是否通關，都會顯示戰鬥統計。
++No combat statistics available.	沒有可用的戰鬥統計。
++Competitive combat records are unavailable.	競技戰鬥紀錄無法使用。
++Not enough gameplay data yet	遊戲資料尚不足
++Total Damage	總傷害
++Highest Hit	最高單擊傷害
++Enemies Defeated	已擊敗敵人
++Critical Hits	暴擊
++Total Damage Dealt	造成的總傷害
++Statistic	統計
++Local	本機
++Competitive	競技
++Damage dealt to enemies, without overkill, in every stage played solo, in local co-op or online.	在單人、本機合作或線上遊玩的每個關卡中，對敵人造成的傷害，不含過量傷害。
++The largest damage one hit dealt to an enemy.	單次攻擊對敵人造成的最大傷害。
++Enemies the game counts as defeated by the character.	遊戲計為由該角色擊敗的敵人。
++Hits the game itself marked as critical.	遊戲本身標記為暴擊的攻擊。
++Local: every stage this PC played, whatever the character's integrity. Competitive: what this character did while it and the session were clean, published to the Leaderboards. Healing Done is not tracked.	本機：此電腦遊玩的每個關卡，無論角色完整性如何。競技：此角色在自身與該場次都乾淨時的表現，會公開至排行榜。不追蹤治療量。
++Gold Held	持有金幣
++The gold each player holds now in their richest save with clean gold: a balance, not the gold earned.	每位玩家目前在其最富有的乾淨金幣存檔中持有的金幣：是餘額，而非賺取的金幣。
++Each character's level, reached as a clean character.	每個角色以乾淨角色身分達到的等級。
++Cheats Used	曾使用作弊
++Editor Used	曾使用編輯器
++Cheats & Editor Used	曾使用作弊與編輯器
++Unknown Character Integrity	角色完整性未知
++Clean Character	乾淨角色
++Clean Characters	乾淨角色
++Only clean characters qualify for competitive Leaderboards.	只有乾淨角色符合競技排行榜資格。
++Names, colors and appearance changes are safe.	名稱、顏色與外觀變更都是安全的。
++Applying these changes will make this character ineligible for future competitive Leaderboard results.	套用這些變更將使此角色不符合未來競技排行榜結果的資格。
++Applying these changes will make the shared Gold Held balance ineligible.	套用這些變更將使共享的持有金幣餘額不符合資格。
++You can keep playing with this character, including multiplayer where the server allows it.	你仍可繼續使用此角色遊玩，包括在伺服器允許的多人連線中。
++Appearance changes do not affect Leaderboard eligibility.	外觀變更不影響排行榜資格。
++Gameplay edits affect Leaderboard eligibility, not online play.	遊戲玩法編輯會影響排行榜資格，不影響線上遊玩。
++Safe to edit	可安全編輯
++Gameplay edits affect competitive Leaderboards, but do not prevent normal or online play.	遊戲玩法編輯會影響競技排行榜，但不會妨礙一般或線上遊玩。
++Name and appearance changes are always safe.	名稱與外觀變更永遠安全。
++Affects ranking eligibility	影響排名資格
++Name changes do not affect Leaderboard eligibility.	名稱變更不影響排行榜資格。
++Level edits affect future competitive results.	等級編輯會影響未來的競技結果。
++Skill point edits affect future competitive results.	技能點數編輯會影響未來的競技結果。
++HP edits affect future competitive results.	HP 編輯會影響未來的競技結果。
++Attribute edits affect future competitive results.	屬性編輯會影響未來的競技結果。
++Difficulty edits affect future competitive results.	難度編輯會影響未來的競技結果。
++Equipment edits affect future competitive results for this character.	裝備編輯會影響此角色未來的競技結果。
++Gold is shared by every character in this DATA slot; editing it affects only the Gold Held Leaderboard.	金幣由此 DATA 欄位中的每個角色共享；編輯它只會影響持有金幣排行榜。
++This server requires clean characters. Check Character Integrity on the Saves page.	此伺服器需要乾淨角色。請在存檔頁面查看角色完整性。
++Gameplay edits and cheats affect future results for that character. Multiplayer follows the server's rules.	遊戲玩法編輯與作弊會影響該角色未來的結果。多人連線遵循伺服器的規則。
++Eligible for competitive leaderboards	符合競技排行榜資格
++Not eligible for new competitive Leaderboard results.	不符合新的競技排行榜結果資格。
++Character integrity could not be verified	無法驗證角色完整性
++Shared resource integrity could not be verified	無法驗證共享資源完整性
++Clean Resources	乾淨資源
++Gold Held is eligible	持有金幣符合資格
++Gold Held is not eligible	持有金幣不符合資格
++Favorite Class	最愛職業
++Favorite Class:	最愛職業：
++Characters and Gold Held appear here once clean characters are synced with Online Play on.	開啟線上遊玩並同步乾淨角色後，角色與持有金幣會顯示在此。
++Levels from each player's synced saves, All Time. A character ranks with the level it reached while its save was clean.	每位玩家已同步存檔的等級，歷來。角色以其存檔乾淨時達到的等級排名。
++Online service version %s	線上服務版本 %s
++Needed: %s	需要：%s
++Search player or character	搜尋玩家或角色
++Total Characters	角色總數
++Ranked Characters	已排名角色
++Most Played Class	最常使用的職業
++Lv %s	Lv %s
++Unknown Resource Integrity	資源完整性未知
++Reading...	正在讀取…
++Online play stays available. Each character ranks on the competitive Leaderboards on its own integrity; an edited character never keeps the others out. The Saves page shows each save's characters.	線上遊玩仍可使用。每個角色依其自身完整性在競技排行榜上排名；已編輯的角色絕不會將其他角色排除在外。存檔頁面會顯示每個存檔的角色。
++%s ranked player	%s 名已排名玩家
++%s ranked character	%s 名已排名角色
++%s ranked characters	%s 名已排名角色
++%s match	%s 筆符合
++Based on %s synced collection	根據 %s 份已同步收藏
++Based on %s synced collections	根據 %s 份已同步收藏
++%s player	%s 名玩家
++%s players	%s 名玩家
++Not enough data yet	資料尚不足
++Show Me	顯示我
++You are not ranked in this category yet	你在此類別中尚未排名
++No matches	沒有符合的結果
++Searching...	正在搜尋…
++Percentage of stages played with each class	以每個職業遊玩的關卡百分比
++Percentage of characters created for each class	為每個職業建立的角色百分比
++MOST CREATED CLASSES	最常建立的職業
++Most Played Bosses	最常挑戰的首領)ZHTW";
++
++} // namespace dcp::localization
+diff --git a/launcher/settings.cpp b/launcher/settings.cpp
+index 2ceac27..076a068 100644
+--- a/launcher/settings.cpp
++++ b/launcher/settings.cpp
+@@ -206,7 +206,7 @@ bool IsValidSetting(std::string_view key, std::string_view value) {
+         });
+     }
+     if (key == kLauncherLanguageKey) {
+-        return one_of({kEnglishKey, kPortugueseBrazilKey});
++        return one_of({kEnglishKey, kPortugueseBrazilKey, kTraditionalChineseKey});
+     }
+     if (key == kTouchscreenModeKey) {
+         return one_of({kTouchscreenModePs4Touchpad, kTouchscreenModePsVitaDirectTouch});
+@@ -470,7 +470,8 @@ bool NormalizeTextLanguage(trg::SettingsStore& settings, std::span<const TextLan
+ namespace {
+ 
+ bool SetsLauncherLanguage(std::string_view game_language_key) {
+-    return game_language_key == kEnglishKey || game_language_key == kPortugueseBrazilKey;
++    return game_language_key == kEnglishKey || game_language_key == kPortugueseBrazilKey ||
++           game_language_key == kTraditionalChineseKey;
+ }
+ 
+ } // namespace
+@@ -479,7 +480,10 @@ std::string_view LauncherLanguageKey(const trg::SettingsStore& settings, std::st
+     if (SetsLauncherLanguage(game_language_key)) {
+         return game_language_key;
+     }
+-    return settings.Get(kLauncherLanguageKey) == kPortugueseBrazilKey ? kPortugueseBrazilKey : kEnglishKey;
++    const std::string remembered = settings.Get(kLauncherLanguageKey);
++    if (remembered == kPortugueseBrazilKey) return kPortugueseBrazilKey;
++    if (remembered == kTraditionalChineseKey) return kTraditionalChineseKey;
++    return kEnglishKey;
+ }
+ 
+ bool RememberLauncherLanguage(trg::SettingsStore& settings, std::string_view game_language_key) {
+diff --git a/launcher/settings.h b/launcher/settings.h
+index f5251c3..497b7be 100644
+--- a/launcher/settings.h
++++ b/launcher/settings.h
+@@ -44,7 +44,8 @@ inline constexpr char kRendererKey[] = "renderer";
+ inline constexpr char kAntiAliasingKey[] = "smaa";
+ inline constexpr char kAnisotropyKey[] = "anisotropy";
+ inline constexpr char kTextLanguageKey[] = "text_language";
+-// The language of the launcher itself, English or Portuguese (Brazil); no Options row. See LauncherLanguageKey.
++// The language of the launcher itself: English, Portuguese (Brazil) or Traditional Chinese; no Options row.
++// See LauncherLanguageKey.
+ inline constexpr char kLauncherLanguageKey[] = "launcher_language";
+ // Frames per second reaching the screen (30, 60, 90, 120, 144, 165, 240; 0 is Unlimited); the game's logic stays at 59.94 Hz
+ // and a rate above 60 shows the last frame again (gpu/shim/dcp_frame_pacing.h).
+@@ -211,8 +212,9 @@ bool TurnCheatsOff(trg::SettingsStore& settings);
+ // (pending until Save).
+ bool NormalizeTextLanguage(trg::SettingsStore& settings, std::span<const TextLanguage> languages);
+ 
+-// The launcher shows only English and Portuguese (Brazil). Menu & Subtitles (`game_language_key`) changes it only when it
+-// is one of those two; any other game language leaves the remembered one, English when there is none.
++// The launcher shows English, Portuguese (Brazil) and Traditional Chinese. Menu & Subtitles (`game_language_key`)
++// changes it only when it is one of those three; any other game language leaves the remembered one, English when
++// there is none.
+ std::string_view LauncherLanguageKey(const trg::SettingsStore& settings, std::string_view game_language_key);
+ // Remembers the launcher language that `game_language_key` sets. True when it changed (pending until Save).
+ bool RememberLauncherLanguage(trg::SettingsStore& settings, std::string_view game_language_key);
+diff --git a/tests/launcher_tests.cpp b/tests/launcher_tests.cpp
+index 3fb7c91..1a001e9 100644
+--- a/tests/launcher_tests.cpp
++++ b/tests/launcher_tests.cpp
+@@ -13328,7 +13328,7 @@ void TestResolutionProbe() {
+ void TestLauncherLocalization() {
+     using namespace localization;
+     for (const char* file : {"launcher/localization/ui_text.h", "launcher/localization/ui_text.cpp",
+-                             "launcher/localization/pt_br_ui_text.cpp"}) {
++                             "launcher/localization/pt_br_ui_text.cpp", "launcher/localization/zh_tw_ui_text.cpp"}) {
+         const std::string bytes = ReadAll(fs::path(DCP_SOURCE_DIR) / file);
+         CHECK(!bytes.empty());
+         CHECK(ValidUtf8Text(bytes));
+@@ -13391,6 +13391,36 @@ void TestLauncherLocalization() {
+     SetActiveLanguage(kPortugueseBrazilKey);
+     CHECK(std::string(Tr("Play")) == "Jogar");
+     SetActiveLanguage("english");
++
++    // Traditional Chinese covers the same English keys, row for row, with the same placeholders.
++    const UiTextTable& chinese = TraditionalChineseUiText();
++    CHECK(chinese.errors.empty());
++    CHECK(chinese.rows.size() == table.rows.size());
++    const auto placeholders = [](const std::string& text) {
++        std::vector<std::string> found;
++        for (size_t i = 0; i < text.size(); ++i) {
++            if (text[i] == '%' && i + 1 < text.size()) found.push_back(text.substr(i, 2));
++        }
++        return found;
++    };
++    for (size_t i = 0; i < table.rows.size() && i < chinese.rows.size(); ++i) {
++        CHECK(chinese.rows[i].english == table.rows[i].english);
++        CHECK(!chinese.rows[i].text.empty() && ValidUtf8Text(chinese.rows[i].text));
++        CHECK(placeholders(chinese.rows[i].text) == placeholders(chinese.rows[i].english));
++    }
++    SetActiveLanguage(kTraditionalChineseKey);
++    CHECK(TraditionalChineseSelected() && !PortugueseBrazilSelected());
++    CHECK(std::string(Tr("Play")) == "遊玩");
++    CHECK(std::string(Tr("Save")) == "儲存");
++    CHECK(std::string(Tr("Display")) == "顯示");
++    CHECK(std::string(Tr("Controls")) == "控制");
++    CHECK(std::string(Tr("Menu & Subtitles")) == "選單與字幕");
++    for (const UiTextRow& row : chinese.rows) {
++        CHECK(std::string(Tr(row.english.c_str())) == row.text);
++    }
++    CHECK(TrValue("Request sent to Alice.") == "已傳送邀請給 Alice。");
++    SetActiveLanguage("english");
++    CHECK(!TraditionalChineseSelected() && std::string(Tr("Play")) == "Play");
+ }
+ 
+ // The Portuguese (Brazil) text of the Editor pages: accents, the game's own terms, and the source's Tr literals.
+@@ -13491,7 +13521,7 @@ void TestPtBrEditorText() {
+     CHECK(TrValue("Special item (SKILL_RESETITEM)") == "Item especial (SKILL_RESETITEM)" && TrValue("Unknown item 0x1a4") == "Item desconhecido 0x1a4");
+ 
+     // Switching between English and Portuguese follows the setting; the other languages show the launcher's English text.
+-    for (const char* key : {"english", "korean", "russian", "japanese", "traditional_chinese"}) {
++    for (const char* key : {"english", "korean", "russian", "japanese"}) {
+         SetActiveLanguage(key);
+         CHECK(std::string(Tr("Apply Changes")) == "Apply Changes" && std::string(Tr("Dwarf")) == "Dwarf" && std::string(Tr("Rank")) == "Rank");
+     }
+@@ -13534,7 +13564,8 @@ void TestPtBrEditorText() {
+     CHECK(page.find("sources.translation = build ? build->build->translation : nullptr;") != std::string::npos);
+ }
+ 
+-// The launcher is English or Portuguese (Brazil) whatever Menu & Subtitles is; the game language is never rewritten.
++// The launcher is English, Portuguese (Brazil) or Traditional Chinese whatever Menu & Subtitles is; the game
++// language is never rewritten.
+ void TestLauncherLanguageIsolation(const fs::path& base) {
+     using namespace localization;
+     const fs::path folder = base / "launcher_language";
+@@ -13546,21 +13577,22 @@ void TestLauncherLanguageIsolation(const fs::path& base) {
+     const std::string us = (folder / "us").string();
+     const std::string asia = (folder / "asia").string();
+ 
+-    const std::string_view english = kEnglishKey, portuguese = kPortugueseBrazilKey;
+-    const char* const unsupported[] = {"korean", "traditional_chinese", "japanese", "russian", "french", "german", "italian", "spanish"};
+-    CHECK(IsValidSetting(kLauncherLanguageKey, "english") && IsValidSetting(kLauncherLanguageKey, "brazilian_portuguese"));
+-    CHECK(!IsValidSetting(kLauncherLanguageKey, "korean") && !IsValidSetting(kLauncherLanguageKey, "traditional_chinese"));
++    const std::string_view english = kEnglishKey, portuguese = kPortugueseBrazilKey, chinese = kTraditionalChineseKey;
++    const char* const unsupported[] = {"korean", "japanese", "russian", "french", "german", "italian", "spanish"};
++    CHECK(IsValidSetting(kLauncherLanguageKey, "english") && IsValidSetting(kLauncherLanguageKey, "brazilian_portuguese") &&
++          IsValidSetting(kLauncherLanguageKey, "traditional_chinese"));
++    CHECK(!IsValidSetting(kLauncherLanguageKey, "korean") && !IsValidSetting(kLauncherLanguageKey, "japanese"));
+ 
+     // The authoritative rule, for every remembered language and every game language, known to the launcher or not.
+-    for (const std::string_view remembered : {english, portuguese}) {
+-        for (const char* game : {"korean", "traditional_chinese", "japanese", "russian", "french", "german", "italian", "spanish", "a_future_language"}) {
++    for (const std::string_view remembered : {english, portuguese, chinese}) {
++        for (const char* game : {"korean", "japanese", "russian", "french", "german", "italian", "spanish", "a_future_language"}) {
+             WriteAll(file, "launcher_language=" + std::string(remembered) + "\n");
+             LauncherSettings settings(file);
+             CHECK(LauncherLanguageKey(settings, game) == remembered);
+             CHECK(!RememberLauncherLanguage(settings, game));
+             CHECK(settings.Get(kLauncherLanguageKey) == remembered);
+         }
+-        for (const std::string_view game : {english, portuguese}) {
++        for (const std::string_view game : {english, portuguese, chinese}) {
+             WriteAll(file, "launcher_language=" + std::string(remembered) + "\n");
+             LauncherSettings settings(file);
+             CHECK(LauncherLanguageKey(settings, game) == game);
+@@ -13569,7 +13601,7 @@ void TestLauncherLanguageIsolation(const fs::path& base) {
+         }
+     }
+     // Nothing remembered, or something the launcher cannot show: English.
+-    for (const char* content : {"", "launcher_language=korean\n", "launcher_language=traditional_chinese\n", "launcher_language=\n"}) {
++    for (const char* content : {"", "launcher_language=korean\n", "launcher_language=japanese\n", "launcher_language=\n"}) {
+         WriteAll(file, content);
+         const LauncherSettings settings(file);
+         for (const char* game : unsupported) CHECK(LauncherLanguageKey(settings, game) == english);
+@@ -13584,8 +13616,8 @@ void TestLauncherLanguageIsolation(const fs::path& base) {
+     };
+     for (const GameBuild& build : SupportedBuilds()) {
+         for (const TextLanguage& game : TextLanguagesOf(&build)) {
+-            const bool sets = game.key == english || game.key == portuguese;
+-            for (const std::string_view start : {english, portuguese}) {
++            const bool sets = game.key == english || game.key == portuguese || game.key == chinese;
++            for (const std::string_view start : {english, portuguese, chinese}) {
+                 WriteAll(file, "launcher_language=" + std::string(start) + "\n");
+                 LauncherSettings settings(file);
+                 CHECK(choose(settings, &build, game.key) == (sets ? game.key : start));
+@@ -13597,24 +13629,28 @@ void TestLauncherLanguageIsolation(const fs::path& base) {
+         }
+     }
+ 
+-    // The examples in a row: Korean leaves English and Portuguese as they are; English and Portuguese switch.
++    // The examples in a row: Korean leaves the launcher as it is; English, Portuguese and Traditional Chinese switch.
+     WriteAll(file, "text_language=english\n");
+     LauncherSettings settings(file);
+     CHECK(choose(settings, &kCk100, "english") == english);
+     CHECK(choose(settings, &kCk100, "korean") == english);
+     CHECK(choose(settings, &kCk100, "brazilian_portuguese") == portuguese);
+-    CHECK(choose(settings, &kCk100, "korean") == portuguese && choose(settings, &kCk100, "traditional_chinese") == portuguese);
+-    CHECK(choose(settings, &kCk100, "russian") == portuguese && settings.Get(kTextLanguageKey) == "russian");
+-    CHECK(choose(settings, &kCk100, "english") == english && choose(settings, &kCk100, "traditional_chinese") == english);
+-    CHECK(settings.Save() && WrittenValue(ReadAll(file), "launcher_language", "english") &&
++    CHECK(choose(settings, &kCk100, "korean") == portuguese && choose(settings, &kCk100, "traditional_chinese") == chinese);
++    CHECK(choose(settings, &kCk100, "russian") == chinese && settings.Get(kTextLanguageKey) == "russian");
++    CHECK(choose(settings, &kCk100, "english") == english && choose(settings, &kCk100, "traditional_chinese") == chinese);
++    CHECK(settings.Save() && WrittenValue(ReadAll(file), "launcher_language", "traditional_chinese") &&
+           WrittenValue(ReadAll(file), "text_language", "traditional_chinese"));
+ 
+-    // A first start whose saved game language the launcher cannot show opens in English; Portuguese carries over.
+-    for (const char* game : {"korean", "traditional_chinese", "russian", "japanese"}) {
++    // A first start whose saved game language the launcher cannot show opens in English; Portuguese and
++    // Traditional Chinese carry over.
++    for (const char* game : {"korean", "russian", "japanese"}) {
+         WriteAll(file, std::string("text_language=") + game + "\n");
+         const LauncherSettings fresh(file);
+         CHECK(LauncherLanguageKey(fresh, ResolveTextLanguage(&kCk100, fresh.Get(kTextLanguageKey)).key) == english);
+     }
++    WriteAll(file, "text_language=traditional_chinese\n");
++    const LauncherSettings asia_first(file);
++    CHECK(LauncherLanguageKey(asia_first, ResolveTextLanguage(&kCk100, asia_first.Get(kTextLanguageKey)).key) == chinese);
+     WriteAll(file, "text_language=brazilian_portuguese\n");
+     LauncherSettings upgraded(file);
+     CHECK(LauncherLanguageKey(upgraded, ResolveTextLanguage(&kCk100, upgraded.Get(kTextLanguageKey)).key) == portuguese);
+@@ -13651,13 +13687,23 @@ void TestLauncherLanguageIsolation(const fs::path& base) {
+     WriteAll(file, "launcher_language=english\ntext_language=brazilian_portuguese\n");
+     dcp_activate_text_language(ini.c_str(), asia.c_str(), nullptr);
+     CHECK(PortugueseBrazilSelected());
++    WriteAll(file, "launcher_language=english\ntext_language=traditional_chinese\n");
++    dcp_activate_text_language(ini.c_str(), asia.c_str(), nullptr);
++    CHECK(TraditionalChineseSelected() && std::string(Tr("Play")) == "遊玩");
+     SetActiveLanguage("english");
+ 
+-    // The sheets the Editor reads names from: the build's English or Portuguese entry, never the game language's.
++    // The sheets the Editor reads names from: the build's English, Portuguese or (on Asia/Hong Kong) Traditional
++    // Chinese entry, never the game language's.
+     for (const GameBuild& build : SupportedBuilds()) {
+         const TextLanguage& shown_english = LauncherDisplayLanguage(&build, english);
+         const TextLanguage& shown_portuguese = LauncherDisplayLanguage(&build, portuguese);
++        const TextLanguage& shown_chinese = LauncherDisplayLanguage(&build, chinese);
+         CHECK(shown_english.key == english && shown_portuguese.key == portuguese);
++        if (std::string_view(build.title_id) == "CUSA10209") {
++            CHECK(shown_chinese.key == chinese && shown_chinese.suffix == "CT" && shown_chinese.translation.empty());
++        } else {
++            CHECK(shown_chinese.key == english && shown_chinese.suffix == shown_english.suffix);
++        }
+         CHECK(shown_english.translation == (OffersPortEnglish(&build) ? kPortEnglish : std::string_view()));
+         CHECK(shown_portuguese.translation == kPortPortugueseBrazil && shown_english.suffix == shown_portuguese.suffix);
+         for (const char* game : unsupported) {
+@@ -13673,11 +13719,12 @@ void TestLauncherLanguageIsolation(const fs::path& base) {
+         if (!from) continue;
+         ++updates;
+         CHECK(build.translation == from->translation && build.text_languages.data() == from->text_languages.data());
+-        for (const std::string_view key : {english, portuguese}) CHECK(&LauncherDisplayLanguage(&build, key) == &LauncherDisplayLanguage(from, key));
++        for (const std::string_view key : {english, portuguese, chinese}) CHECK(&LauncherDisplayLanguage(&build, key) == &LauncherDisplayLanguage(from, key));
+     }
+     CHECK(updates == 4 && BaseBuildOf(kCk) == &kCk100);
+     CHECK(LauncherDisplayLanguage(&kUs, english).suffix == "US" && LauncherDisplayLanguage(&kUs, english).translation.empty());
+-    CHECK(LauncherDisplayLanguage(&kJp100, english).translation == kPortEnglish && LauncherDisplayLanguage(nullptr, portuguese).key == english);
++    CHECK(LauncherDisplayLanguage(&kJp100, english).translation == kPortEnglish && LauncherDisplayLanguage(nullptr, portuguese).key == english &&
++          LauncherDisplayLanguage(nullptr, chinese).key == english);
+ 
+     // One decision path: every place that sets the launcher's text goes through it.
+     const fs::path source(DCP_SOURCE_DIR);

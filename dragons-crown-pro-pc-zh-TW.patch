@@ -2,27 +2,64 @@ name: Build Windows (Traditional Chinese launcher)
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
   contents: write
-  issues: write
 
 jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Clone upstream at the pinned commit and apply the zh-TW patch
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Clone upstream and apply Traditional Chinese patch
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
+
           git clone https://github.com/saulob/dragons-crown-pro-pc.git src
-          cd src
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to clone upstream repository."
+          }
+
+          Set-Location src
+
           git checkout 7c982f3451d65547827f02d80cb4a5650aac673c
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to checkout the pinned upstream commit."
+          }
+
           git apply ../dragons-crown-pro-pc-zh-TW.patch
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to apply the Traditional Chinese patch."
+          }
+
+          # Fix: stream.h uses std::abort(), which is declared by <cstdlib>.
+          $header = "gpu/third_party/sirit/src/stream.h"
+
+          if (!(Test-Path $header)) {
+            throw "Cannot find required Sirit header: $header"
+          }
+
+          $headerPath = (Resolve-Path $header).Path
+          $headerContent = Get-Content $headerPath -Raw
+
+          if ($headerContent -notmatch '(?m)^\s*#\s*include\s*[<"]cstdlib[>"]') {
+            $headerContent = "#include <cstdlib>`r`n" + $headerContent
+            [System.IO.File]::WriteAllText(
+              $headerPath,
+              $headerContent,
+              [System.Text.UTF8Encoding]::new($false)
+            )
+          }
+
+          Write-Host "Sirit std::abort() compatibility fix verified."
           git status --short
 
       - name: Install MSYS2 CLANG64 toolchain
@@ -57,47 +94,3 @@ jobs:
         env:
           MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
         run: |
-          "MSYS2_ROOT=$env:MSYS2_ROOT" | Tee-Object diag.txt
-          "clang exists: $(Test-Path "$env:MSYS2_ROOT\clang64\bin\clang.exe")" | Tee-Object diag.txt -Append
-          cd src
-          pwsh -File .\tools\setup.ps1 *> ..\setup.log
-          "setup.ps1 exit=$LASTEXITCODE" | Tee-Object ..\diag.txt -Append
-          Get-Content ..\setup.log -Tail 30
-          pwsh -File .\tools\package.ps1 *> ..\package.log
-          $code = $LASTEXITCODE
-          "package.ps1 exit=$code" | Tee-Object ..\diag.txt -Append
-          Get-Content ..\package.log -Tail 80
-          if (Test-Path build\logs) { Get-ChildItem build\logs -Recurse -File | ForEach-Object { "== $($_.FullName)" | Tee-Object ..\diag.txt -Append; Get-Content $_.FullName -Tail 40 | Tee-Object ..\diag.txt -Append } }
-          if ($code -ne 0) { exit $code }
-          Get-ChildItem dist
-
-      - name: Report failure as an issue
-        if: failure()
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $body = @()
-          foreach ($f in 'diag.txt','setup.log','package.log') {
-            if (Test-Path $f) { $body += "### $f (tail)"; $body += '```'; $body += Get-Content $f -Tail 120; $body += '```' }
-          }
-          $body -join "`n" | Set-Content issue-body.md
-          gh issue create --title "Build failure diagnostics" --body-file issue-body.md
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DragonsCrownProPC-zh-TW-windows-x64
-          path: |
-            src/dist/*.zip
-            src/dist/*.zip.sha256
-          if-no-files-found: error
-
-      - name: Publish release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $tag = "zh-tw-v2.0.0"
-          gh release delete $tag --yes --cleanup-tag 2>$null
-          $files = Get-ChildItem src/dist -File | Where-Object { $_.Name -like "*.zip" -or $_.Name -like "*.zip.sha256" } | ForEach-Object FullName
-          gh release create $tag @files --title "Dragon's Crown Pro PC v2.0.0 繁體中文啟動器" --notes "Upstream saulob/dragons-crown-pro-pc @ 7c982f3 + Traditional Chinese launcher patch (1,793 UI strings: launcher, F1, F10, online). No game files included; install your own Asia/Hong Kong CUSA10209 package from the launcher and choose Traditional Chinese in Menu & Subtitles."

@@ -1,4 +1,3 @@
-
 name: Build Windows (Traditional Chinese launcher)
 
 on:
@@ -57,9 +56,16 @@ jobs:
         env:
           MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
         run: |
+          Write-Host "MSYS2_ROOT=$env:MSYS2_ROOT"
+          Test-Path "$env:MSYS2_ROOT\clang64\bin\clang.exe"
           cd src
           .\tools\setup.ps1
+          Write-Host "setup.ps1 exit=$LASTEXITCODE"
           .\tools\package.ps1
+          $code = $LASTEXITCODE
+          Write-Host "package.ps1 exit=$code"
+          if (Test-Path build\logs) { Get-ChildItem build\logs -Recurse -File | ForEach-Object { Write-Host "== $($_.FullName)"; Get-Content $_.FullName -Tail 60 } }
+          if ($code -ne 0) { exit $code }
           Get-ChildItem dist
 
       - uses: actions/upload-artifact@v4

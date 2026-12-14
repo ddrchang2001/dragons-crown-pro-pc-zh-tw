@@ -1,1 +1,81 @@
 
+name: Build Windows (Traditional Chinese launcher)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone upstream at the pinned commit and apply the zh-TW patch
+        shell: pwsh
+        run: |
+          git clone https://github.com/saulob/dragons-crown-pro-pc.git src
+          cd src
+          git checkout 7c982f3451d65547827f02d80cb4a5650aac673c
+          git apply ../dragons-crown-pro-pc-zh-TW.patch
+          git status --short
+
+      - name: Install MSYS2 CLANG64 toolchain
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            mingw-w64-clang-x86_64-toolchain
+            mingw-w64-clang-x86_64-cmake
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-pkgconf
+            mingw-w64-clang-x86_64-sdl3
+            mingw-w64-clang-x86_64-freetype
+            mingw-w64-clang-x86_64-vulkan-headers
+            mingw-w64-clang-x86_64-vulkan-loader
+            mingw-w64-clang-x86_64-vulkan-memory-allocator
+            mingw-w64-clang-x86_64-glslang
+            mingw-w64-clang-x86_64-fmt
+            mingw-w64-clang-x86_64-boost
+            mingw-w64-clang-x86_64-robin-map
+            mingw-w64-clang-x86_64-xxhash
+            mingw-w64-clang-x86_64-libpng
+            mingw-w64-clang-x86_64-zydis
+            mingw-w64-clang-x86_64-spirv-tools
+            mingw-w64-clang-x86_64-spirv-headers
+            mingw-w64-clang-x86_64-spirv-cross
+
+      - name: Build and package
+        shell: pwsh
+        env:
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+        run: |
+          cd src
+          .\tools\setup.ps1
+          .\tools\package.ps1
+          Get-ChildItem dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DragonsCrownProPC-zh-TW-windows-x64
+          path: |
+            src/dist/*.zip
+            src/dist/*.zip.sha256
+          if-no-files-found: error
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "zh-tw-v2.0.0"
+          gh release delete $tag --yes --cleanup-tag 2>$null
+          $files = Get-ChildItem src/dist -File | Where-Object { $_.Name -like "*.zip" -or $_.Name -like "*.zip.sha256" } | ForEach-Object FullName
+          gh release create $tag @files --title "Dragon's Crown Pro PC v2.0.0 繁體中文啟動器" --notes "Upstream saulob/dragons-crown-pro-pc @ 7c982f3 + Traditional Chinese launcher patch (1,793 UI strings: launcher, F1, F10, online). No game files included; install your own Asia/Hong Kong CUSA10209 package from the launcher and choose Traditional Chinese in Menu & Subtitles."
